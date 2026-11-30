@@ -560,30 +560,30 @@ get_preempt_save_restore(uint32_t num_cols) const
 
 // ---------------------------------------------------------------------------
 // collect_hintmap_words
-//   Scan entries inside 'label_context' and return all .long values that
-//   appear after the 'hintmap_label' definition until the next label.
+//   Return all .long values that appear after the 'hintmap_label' definition
+//   at index 'label_pos' in 'entries' until the next label.  The position is
+//   the one located by find_hintmap_context(), so no rescan of the entries is
+//   needed here.
 // ---------------------------------------------------------------------------
 static std::vector<uint32_t>
 collect_hintmap_words(const std::vector<std::shared_ptr<asm_data>>& entries,
-                      const std::string& hintmap_label)
+                      const std::string& hintmap_label,
+                      std::size_t label_pos)
 {
   std::vector<uint32_t> words;
   words.reserve(HINTMAP_WORD_COUNT);
-  bool in_target = false;
 
-  for (const auto& entry : entries) {
-    if (entry->isLabel()) {
-      const auto& op = entry->get_operation();
-      if (op.get_name() == hintmap_label) {
-        in_target = true;
-        continue;
-      }
-      if (in_target)
-        break;  // next label ends the hintmap block
-      continue;
-    }
+  if (label_pos >= entries.size() || !entries[label_pos]->isLabel() ||
+      entries[label_pos]->get_operation().get_name() != hintmap_label) {
+    log_warn() << "Hintmap label '" << hintmap_label
+               << "' not found at expected position in provided entries" << std::endl;
+    return words;
+  }
 
-    if (!in_target) continue;
+  for (std::size_t i = label_pos + 1; i < entries.size(); ++i) {
+    const auto& entry = entries[i];
+    if (entry->isLabel())
+      break;  // next label ends the hintmap block
 
     const auto& op = entry->get_operation();
     if (op.get_name() != ".long") continue;
@@ -601,10 +601,6 @@ collect_hintmap_words(const std::vector<std::shared_ptr<asm_data>>& entries,
       }
     }
   }
-
-  if (!in_target)
-    log_warn() << "Hintmap label '" << hintmap_label
-               << "' not found in provided entries" << std::endl;
 
   return words;
 }
@@ -670,10 +666,12 @@ hintmap_words_to_scratchpad(const std::vector<uint32_t>& words,
 // ---------------------------------------------------------------------------
 // find_hintmap_context
 //   Return the label-scope name that contains 'hintmap_label' inside column
-//   'group'.  If search_context is non-empty only that scope is checked.
+//   'group' together with the index of the label entry inside that scope's
+//   data section, so callers can read the hintmap words without rescanning.
+//   If search_context is non-empty only that scope is checked.
 //   Throws if the label is not found.
 // ---------------------------------------------------------------------------
-std::string
+std::pair<std::string, std::size_t>
 asm_parser::
 find_hintmap_context(int group,
                      const std::string& search_context,
@@ -691,7 +689,7 @@ find_hintmap_context(int group,
         return op.get_name() == hintmap_label;
       });
     if (it != section_data.data.cend())
-      return lname;
+      return {lname, static_cast<std::size_t>(std::distance(section_data.data.cbegin(), it))};
   }
 
   throw error(error::error_code::internal_error,
@@ -723,10 +721,10 @@ parse_hintmap_and_calculate_scratchpad(int group,
     return {DEFAULT_BASE, DEFAULT_SIZE};
   }
 
-  const std::string ctx     = find_hintmap_context(group, search_context, hintmap_label);
+  const auto [ctx, label_pos] = find_hintmap_context(group, search_context, hintmap_label);
   auto& col_data            = get_col_asmdata(static_cast<uint32_t>(group));
   const auto& all_entries   = col_data.get_label_asmdata_data(ctx);
-  const auto words          = collect_hintmap_words(all_entries, hintmap_label);
+  const auto words          = collect_hintmap_words(all_entries, hintmap_label, label_pos);
   const uint64_t max_chunks = static_cast<uint64_t>(get_partition_info()->get_numcolumn()) * CHUNKS_PER_COL;
   verify_hintmap_chunk_limit(words_to_bitset(words), max_chunks, hintmap_label);
   return hintmap_words_to_scratchpad(words, hintmap_label, group);
@@ -1492,9 +1490,9 @@ hintmap_chunks(int col,
                const std::string& search_context,
                const std::string& hintmap_label)
 {
-  const std::string ctx   = find_hintmap_context(col, search_context, hintmap_label);
+  const auto [ctx, label_pos] = find_hintmap_context(col, search_context, hintmap_label);
   const auto& all_entries = get_col_asmdata(static_cast<uint32_t>(col)).get_label_asmdata_data(ctx);
-  const hintmap_chunk_bits bs = words_to_bitset(collect_hintmap_words(all_entries, hintmap_label));
+  const hintmap_chunk_bits bs = words_to_bitset(collect_hintmap_words(all_entries, hintmap_label, label_pos));
   const uint64_t max_chunks = static_cast<uint64_t>(get_partition_info()->get_numcolumn()) * CHUNKS_PER_COL;
   verify_hintmap_chunk_limit(bs, max_chunks, hintmap_label);
   return bs;
