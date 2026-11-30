@@ -17,8 +17,9 @@
 
 namespace aiebu {
 
-// Forward declaration — consumers of this header do not need dwarf_reader.h
+// Forward declarations — consumers of this header do not need the full types.
 class dwarf_reader;
+class elf;
 
 /**
  * @struct opcode_information
@@ -61,6 +62,13 @@ public:
    * The ELFIO object must outlive this AIEDebug instance.
    */
   explicit AIEDebug(const ELFIO::elfio& elf);
+
+  /**
+   * Construct an AIEDebug from an aiebu::elf.
+   * Delegates to the ELFIO constructor via elf.get_elfio().
+   * The elf object must outlive this AIEDebug instance.
+   */
+  explicit AIEDebug(const elf& elf);
 
   /**
    * Internal constructor — not part of the external API.
