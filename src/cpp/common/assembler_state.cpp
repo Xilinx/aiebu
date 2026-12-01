@@ -176,8 +176,10 @@ process(bool makeunique)
  */
 uint32_t assembler_state::parse_num_arg(const std::string &str) const {
   // check if its pad/label/actor
+  // NOTE: rfind(prefix, 0) only compares at position 0 (starts_with);
+  // rfind(prefix) would scan the whole string backwards.
   for (const auto& [prefix, handler] : handlers) {
-    if (str.rfind(prefix) == 0) {
+    if (str.rfind(prefix, 0) == 0) {
       return handler(str);
     }
   }
@@ -193,7 +195,7 @@ uint32_t assembler_state::parse_num_arg(const std::string &str) const {
     const uint32_t row = std::stoi(m[2]);
     return (((col & col_mask) << col_shift) | (row & row_mask));
   }
-  else if (str.rfind("0x") == 0)
+  else if (str.rfind("0x", 0) == 0)
   { //parse hex string
     return std::stoul(str, nullptr , HEX_BASE);
   }
