@@ -3,6 +3,7 @@
 
 // This file implements the dtrace public APIs for creating dtrace control buffer,
 // dtrace memory buffer and dtrace result file.
+#include "aiebu/elf.h"
 #include "dtrace.h"
 #include "utils.h"
 
@@ -81,6 +82,13 @@ create_dtrace_handle_elf(const std::string& script_file, const ELFIO::elfio& elf
         std::cerr << e.what();
         return nullptr; // Failure
     }
+}
+
+dtrace_handle_t
+create_dtrace_handle_elf(const std::string& script_file, const aiebu::elf& elf,
+    const std::string& kernel_instance, uint32_t log_level, uint32_t output_fmt)
+{
+  return create_dtrace_handle_elf(script_file, elf.get_elfio(), kernel_instance, log_level, output_fmt);
 }
 
 void

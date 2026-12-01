@@ -2,6 +2,7 @@
 // Copyright (C) 2025-2026 Advanced Micro Devices, Inc. All rights reserved.
 
 // opcode / source lookup by PC and page
+#include "aiebu/elf.h"
 #include "tools/debug_tools.h"
 #include "tools/dwarf_reader.h"
 #include "aiebu/aiebu_decompress.h"
@@ -275,6 +276,10 @@ AIEDebug::AIEDebug(const ELFIO::elfio& elf, const dwarf_reader* shared_dwarf)
   const bool is_aie4 = (os_abi == osabi_aie4 || os_abi == osabi_aie4a || os_abi == osabi_aie4z);
   m_cache = std::make_unique<decode_cache>(is_aie4);
 }
+
+AIEDebug::AIEDebug(const elf& elf)
+  : AIEDebug(elf.get_elfio())
+{}
 
 AIEDebug::~AIEDebug() = default;  // defined here where decode_cache is complete
 

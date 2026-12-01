@@ -12,6 +12,10 @@ namespace ELFIO {
 class elfio;
 }
 
+namespace aiebu {
+class elf;
+}
+
 /*!
  * handle to a dynamic tracing context.
  * Each handle represents an independent dynamic tracing instance for a command.
@@ -35,6 +39,10 @@ using dtrace_handle_t = void*;  // NOLINT
  */
 dtrace_handle_t
 create_dtrace_handle_elf(const std::string& script_file, const ELFIO::elfio& elf,
+    const std::string& kernel_instance, uint32_t log_level, uint32_t output_fmt);
+
+dtrace_handle_t
+create_dtrace_handle_elf(const std::string& script_file, const aiebu::elf& elf,
     const std::string& kernel_instance, uint32_t log_level, uint32_t output_fmt);
 
 /*!
