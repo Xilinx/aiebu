@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": 1,
+      "datatypes": ["INT4", "FP8"],
+      "kernel_name": "DPU",
+      "instance_name": "DPU_0"
+    },
+    {
+      "id": 2,
+      "datatype": "INT4"
+    }
+  ]
+}

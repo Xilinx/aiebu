@@ -326,3 +326,18 @@ if (TARGET aiebu-asm
       "${CMAKE_CURRENT_BINARY_DIR}/vadd_plain.elf"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif()
+
+################################################################
+# .note.xrt.datatypes per-datatype NOTE section tests
+################################################################
+set(AIE4_DATATYPES_TESTNAME "aie4_datatypes_cpp")
+add_executable(${AIE4_DATATYPES_TESTNAME} aie4_datatypes_test.cpp)
+target_link_libraries(${AIE4_DATATYPES_TESTNAME} PRIVATE aiebu_static)
+target_include_directories(${AIE4_DATATYPES_TESTNAME} PRIVATE ${AIEBU_SOURCE_DIR}/src/cpp/include)
+if (NOT WIN32)
+  target_link_libraries(${AIE4_DATATYPES_TESTNAME} PRIVATE pthread)
+endif()
+
+add_test(NAME "aie4_datatypes_note"
+  COMMAND ${AIE4_DATATYPES_TESTNAME} "${AIEBU_SOURCE_DIR}/test/cpp_test/aie4/datatypes_note"
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

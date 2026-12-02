@@ -235,6 +235,7 @@ public:
     auto toutput = std::make_shared<asm_config_preprocessed_output<output_tamplete>>();
 
     propagate_global_custom_sections(toutput, rinput);
+    toutput->set_datatypes_json(rinput->get_datatypes_json());
 
     for (auto& [kernel, instances] : rinput->get_kernel_map()) {
       for(auto& [iname, instance] : instances)

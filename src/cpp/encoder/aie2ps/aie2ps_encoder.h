@@ -150,6 +150,7 @@ public:
     twriter.push_back(output_writer);
 
     output_writer->add_section_writers_from_custom_section_map(tinput->get_global_custom_sections());
+    output_writer->set_datatypes_json(tinput->get_datatypes_json());
 
     // Collect (cu_name, Debug) pairs for the single shared DWARF build pass.
     // We accumulate these while running the per-instance encoders and build
