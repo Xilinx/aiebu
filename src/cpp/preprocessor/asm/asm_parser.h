@@ -813,10 +813,13 @@ public:
   // Parse hintmap data and calculate scratchbase and size.
   // label_context: the label scope to search within (e.g. "default", "default:pdi").
   // Find which label scope inside column 'group' contains 'hintmap_label'.
+  // Returns the scope name and the index of the label entry inside that
+  // scope's data section, so callers can collect the hintmap words without
+  // rescanning the entries.
   // If search_context is non-empty only that scope is checked.  Throws when not found.
-  std::string find_hintmap_context(int group,
-                                   const std::string& search_context,
-                                   const std::string& hintmap_label);
+  std::pair<std::string, std::size_t> find_hintmap_context(int group,
+                                                           const std::string& search_context,
+                                                           const std::string& hintmap_label);
 
   // When empty the label is resolved by scanning all scopes (only used for the
   // no-hintmap default case where hintmap_label is also empty).

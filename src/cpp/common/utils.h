@@ -161,12 +161,12 @@ inline uint8_t high_8(uint32_t num) { return (num >> SECOND_BYTE_SHIFT) & BYTE_M
 
 inline uint32_t parse_register(const std::string& str)
 {
-  if ((str.rfind("$r") != 0 && str.rfind("$g") != 0))
+  if ((str.rfind("$r", 0) != 0 && str.rfind("$g", 0) != 0))
     throw error(error::error_code::internal_error, "REG val not a register:" + str);
 
   // get register number
   uint32_t val = std::stoi(str.substr(2));
-  if (str.rfind("$g") == 0)
+  if (str.rfind("$g", 0) == 0)
   {
     if (val >= 16)
       throw error(error::error_code::internal_error, "Global Register " + str + " number out of range: " + std::to_string(val));
@@ -183,14 +183,14 @@ inline uint32_t parse_barrier(const std::string& str)
 {
   // get barrier id
   // TODO: this is temporary for backward support. Should be removed once all migrate to new.
-  if (str.rfind("$") != 0)
+  if (str.rfind("$", 0) != 0)
     return std::stoi(str);
 
-  if ((str.rfind("$lb") != 0 && str.rfind("$rb") != 0))
+  if ((str.rfind("$lb", 0) != 0 && str.rfind("$rb", 0) != 0))
     throw error(error::error_code::internal_error, "BARRIER val not a barrier: " + str);
   uint32_t val = std::stoi(str.substr(3));
 
-  if (str.rfind("$rb") == 0)
+  if (str.rfind("$rb", 0) == 0)
   {
     val = val + 1;
 
