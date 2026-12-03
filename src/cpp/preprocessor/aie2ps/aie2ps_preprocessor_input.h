@@ -169,7 +169,7 @@ public:
           if (!m_artifacts)
             throw error(error::error_code::invalid_input, "artifacts is null");
           std::vector<char> raw = m_artifacts->get(section_path, paths);
-          return std::vector<uint8_t>(raw.begin(), raw.end());
+          return {raw.begin(), raw.end()};
         } catch (const std::exception& e) {
           throw error(error::error_code::invalid_input,
                       "DataTypes customer_section: error reading \"" + section_path +

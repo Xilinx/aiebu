@@ -112,7 +112,14 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
     // Prefer "datatypes" (array) for multi-datatype-per-model; fall back to "datatype" (string).
     const auto& dts_opt = model.get_child_optional("datatypes");
     if (dts_opt) {
+      if (!dts_opt->get_value<std::string>().empty())
+        throw error(error::error_code::invalid_input,
+                    "DataTypes: \"datatypes\" must be a JSON array "
+                    "(e.g. [\"FP8\"]); use \"datatype\" (singular) for a single string");
       for (const auto& [unused2, dt_node] : dts_opt.get()) {
+        if (!unused2.empty())
+          throw error(error::error_code::invalid_input,
+                      "DataTypes: \"datatypes\" must be a JSON array")
         auto dt_str = dt_node.get_value<std::string>();
         auto it = dt_map.find(dt_str);
         if (it == dt_map.end())
@@ -141,7 +148,7 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
 
   // Build descriptor: version(u16) + count(u16) + flags(u32) + datatypes[count](u16 each)
   const uint16_t version = 1;
-  const uint16_t count   = static_cast<uint16_t>(unique_datatypes.size());
+  const auto count   = static_cast<uint16_t>(unique_datatypes.size());
   const uint32_t flags   = 0;
 
   const size_t desc_size = 8 + 2 * count;

@@ -1764,7 +1764,7 @@ elf::get_datatypes() const
 
   std::vector<uint16_t> result(count);
   for (uint16_t i = 0; i < count; ++i)
-    std::memcpy(&result[i], data.data() + desc_header_size + i * 2, sizeof(uint16_t));
+    std::memcpy(&result[i], data.data() + desc_header_size + static_cast<size_t>(i) * 2, sizeof(uint16_t));
 
   return result;
 }

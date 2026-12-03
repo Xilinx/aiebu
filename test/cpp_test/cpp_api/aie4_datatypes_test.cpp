@@ -67,7 +67,7 @@ static bool run_test(const std::string& testcase_path)
       if (dts.size() != 2) {
         std::cerr << "  FAIL: expected 2 datatypes, got " << dts.size() << "\n";
         all_ok = false;
-      } else if (dts[0] != 3 || dts[1] != 7) {
+      } else if (dts[0] != 3 || dts[1] != 7) { // NOLINT(cppcoreguidelines-avoid-magic-numbers)
         std::cerr << "  FAIL: expected [3, 7], got [" << dts[0] << ", " << dts[1] << "]\n";
         all_ok = false;
       } else {
@@ -163,7 +163,7 @@ static bool run_test(const std::string& testcase_path)
 }
 
 int main(int argc, char** argv)
-{
+try {
   if (argc != 2) {
     std::cerr << "Usage: " << argv[0] << " <testcase_path>\n";
     return 1;
@@ -175,4 +175,8 @@ int main(int argc, char** argv)
   else
     std::cerr << "\nSome datatypes tests FAILED\n";
   return ok ? 0 : 1;
+}
+catch (const std::exception& ex) {
+  std::cerr << "FATAL: unhandled exception: " << ex.what() << "\n";
+  return 1;
 }
