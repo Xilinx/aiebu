@@ -29,7 +29,7 @@ namespace aiebu {
 // an int, so a buffered implementation could not address more than 2GB.
 class vector_ostreambuf : public std::streambuf {
 public:
-  explicit vector_ostreambuf(std::vector<char>& vec) : m_buf(vec), m_pos(vec.size()) {}
+  explicit vector_ostreambuf(std::vector<char>& vec) : m_buf(&vec), m_pos(vec.size()) {}
 
 protected:
   std::streamsize xsputn(const char* s, std::streamsize n) override
@@ -39,9 +39,9 @@ protected:
 
     const auto count = static_cast<std::size_t>(n);
     const std::size_t end = m_pos + count;
-    if (end > m_buf.size())
-      m_buf.resize(end); // zero-fills any gap left by a seek past the end
-    std::memcpy(m_buf.data() + m_pos, s, count);
+    if (end > m_buf->size())
+      m_buf->resize(end); // zero-fills any gap left by a seek past the end
+    std::memcpy(m_buf->data() + m_pos, s, count);
     m_pos = end;
     return n;
   }
@@ -59,21 +59,21 @@ protected:
   pos_type seekoff(off_type off, std::ios_base::seekdir dir,
                    std::ios_base::openmode which = std::ios_base::out) override
   {
-    if (!(which & std::ios_base::out))
-      return pos_type(off_type(-1));
+    if ((which & std::ios_base::out) != std::ios_base::out)
+      return {off_type(-1)};
 
     off_type base = 0;
     if (dir == std::ios_base::cur)
       base = static_cast<off_type>(m_pos);
     else if (dir == std::ios_base::end)
-      base = static_cast<off_type>(m_buf.size());
+      base = static_cast<off_type>(m_buf->size());
 
     const off_type newpos = base + off;
     if (newpos < 0)
-      return pos_type(off_type(-1));
+      return {off_type(-1)};
 
     m_pos = static_cast<std::size_t>(newpos);
-    return pos_type(newpos);
+    return {newpos};
   }
 
   pos_type seekpos(pos_type pos,
@@ -83,7 +83,7 @@ protected:
   }
 
 private:
-  std::vector<char>& m_buf;
+  std::vector<char>* m_buf; // not owned; must outlive this stream buffer
   std::size_t m_pos;
 };
 

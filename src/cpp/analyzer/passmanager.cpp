@@ -6,7 +6,9 @@
 #include <map>
 #include <sstream>
 #include <list>
+#include <vector>
 
+#include "common/vector_ostreambuf.h"
 #include "basicpass.h"
 #include "passmanager.h"
 #include "aie2p_passes.h"
@@ -68,8 +70,12 @@ inline void elf_debug_dump(const ELFIO::elfio &nbin) {
 }
 
 inline void elf_layout(ELFIO::elfio &ebin) {
-  std::ostringstream nullstream;
-  if (!ebin.save(nullstream))
+  // The serialized image is discarded; saving is only done to make ELFIO lay
+  // out the sections and segments.
+  std::vector<char> discard;
+  vector_ostreambuf sbuf(discard);
+  std::ostream os(&sbuf);
+  if (!ebin.save(os) || !os)
     throw error(error::error_code::internal_error, "ELF layout generation failed\n");
 }
 
