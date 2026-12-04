@@ -575,7 +575,7 @@ collect_hintmap_words(const std::vector<std::shared_ptr<asm_data>>& entries,
 
   if (label_pos >= entries.size() || !entries[label_pos]->isLabel() ||
       entries[label_pos]->get_operation().get_name() != hintmap_label) {
-    log_info() << "Hintmap label '" << hintmap_label
+    log_warn() << "Hintmap label '" << hintmap_label
                << "' not found at expected position in provided entries" << std::endl;
     return words;
   }
@@ -597,7 +597,7 @@ collect_hintmap_words(const std::vector<std::shared_ptr<asm_data>>& entries,
                              : static_cast<uint32_t>(std::stoul(t, nullptr, 10));
         words.push_back(val);
       } catch (const std::exception&) {
-        log_info() << "Failed to parse hintmap value: " << arg << std::endl;
+        log_warn() << "Failed to parse hintmap value: " << arg << std::endl;
       }
     }
   }
@@ -623,7 +623,7 @@ hintmap_words_to_scratchpad(const std::vector<uint32_t>& words,
   constexpr uint64_t NO_BIT       = UINT64_MAX;
 
   if (words.empty()) {
-    log_info() << "No hintmap data for label '" << hintmap_label
+    log_warn() << "No hintmap data for label '" << hintmap_label
                << "', using defaults" << std::endl;
     return {DEFAULT_BASE, DEFAULT_SIZE};
   }
@@ -1596,7 +1596,7 @@ need_distribution_or_assign_direct(std::size_t pt, const preempt_point_state& st
         continue;
       if (spans_overlap_inclusive(state.cols[a].span_lo, state.cols[a].span_hi,
                                   state.cols[b].span_lo, state.cols[b].span_hi)) {
-        log_info() << "[need_distribution] preemption point " << pt << ": span overlap detected between controller "
+        log_warn() << "[need_distribution] preemption point " << pt << ": span overlap detected between controller "
                    << state.cols[a].col << " (hintmap '" << state.cols[a].key << "') "
                    << "chunks [" << state.cols[a].span_lo << ".." << state.cols[a].span_hi << "] "
                    << "and controller " << state.cols[b].col << " (hintmap '" << state.cols[b].key << "') "
@@ -1607,7 +1607,7 @@ need_distribution_or_assign_direct(std::size_t pt, const preempt_point_state& st
     }
   }
 
-  log_info() << "[assign_direct] preemption point " << pt << ": spans disjoint, using direct regions"
+  log_warn() << "[assign_direct] preemption point " << pt << ": spans disjoint, using direct regions"
              << std::endl;
   for (const auto& pc : state.cols) {
     preempt_scratchpad region = {0, 0};
@@ -1616,7 +1616,7 @@ need_distribution_or_assign_direct(std::size_t pt, const preempt_point_state& st
       region = {base, size};
     }
     m_preempt_region[pc.col][pt] = region;
-    log_info() << "  controller " << pc.col << " (hintmap '" << pc.key << "'): "
+    log_warn() << "  controller " << pc.col << " (hintmap '" << pc.key << "'): "
                << describe_region(region.scratchbase, region.size) << std::endl;
   }
   return false;
@@ -1651,7 +1651,7 @@ redistribute_preempt_regions(std::size_t pt, const preempt_point_state& state)
     if (pc.key.empty()) {
       auto [base, size] = chunks_to_region(pc.span_lo, pc.span_hi);
       region = {base, size};
-      log_info() << "  controller " << pc.col << " (no hintmap): "
+      log_warn() << "  controller " << pc.col << " (no hintmap): "
                  << describe_chunk_span(pc.span_lo, pc.span_hi) << std::endl;
     } else {
       const hintmap_chunk_bits slice_bm = hintmap_in_column_slice(pool, pc.col);
@@ -1665,7 +1665,7 @@ redistribute_preempt_regions(std::size_t pt, const preempt_point_state& state)
         const auto [slice_lo, slice_hi] = column_slice_bounds(pc.col);
         oss << " [spliced to column slice [" << slice_lo << ", " << slice_hi << ")]";
       }
-      log_info() << oss.str() << std::endl;
+      log_warn() << oss.str() << std::endl;
     }
 
     m_preempt_region[pc.col][pt] = region;
@@ -1781,7 +1781,7 @@ operate(std::shared_ptr<asm_parser> parserptr,
   else if (is_annotation_section(args[0]))
     m_parserptr->set_annotation_state();
   else
-  log_info() << "section directive with unknown section found:" << args[0] << "\n";
+    log_warn() << "section directive with unknown section found:" << args[0] << "\n";
 }
 
 void
@@ -1939,7 +1939,7 @@ operate(std::shared_ptr<asm_parser> parserptr,
 
   // .setpad should only be part of save/restore routines
   if (!m_parserptr->should_skip_setpad_in_save_restore()) {
-    log_info() << "Warning: Directive \"" << directive_line << "\" found outside save/restore routine for target: "
+    log_warn() << "Warning: Directive \"" << directive_line << "\" found outside save/restore routine for target: "
                << m_parserptr->get_target_type() << "\n";
   }
 

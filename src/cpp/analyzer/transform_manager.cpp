@@ -1141,13 +1141,7 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
   update_uid_section();
 
   // Serialize modified ELF back to binary format
-  std::vector<char> out;
-  vector_ostreambuf sbuf(out);
-  std::ostream os(&sbuf);
-  if (!m_elfio.save(os) || !os)
-    throw error(error::error_code::internal_error, "Failed to serialize ELF\n");
-
-  return out;
+  return save_elf_to_vector(m_elfio);
 }
 
 /**
@@ -1320,13 +1314,7 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
    symtab->set_data(symtab_copy.data(), static_cast<ELFIO::Elf_Word>(symtab_copy.size()));
 
    // Serialize modified ELF back to binary format
-   std::vector<char> out;
-   vector_ostreambuf sbuf(out);
-   std::ostream os(&sbuf);
-   if (!m_elfio.save(os) || !os)
-     throw error(error::error_code::internal_error, "Failed to serialize ELF\n");
-
-   return out;
+   return save_elf_to_vector(m_elfio);
  }
 
 /**

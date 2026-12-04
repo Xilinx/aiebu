@@ -3,22 +3,23 @@
 #ifndef AIEBU_COMMON_VECTOR_OSTREAMBUF_H_
 #define AIEBU_COMMON_VECTOR_OSTREAMBUF_H_
 
+#include "aiebu/aiebu_error.h"
+#include "elfio/elfio.hpp"
+
 #include <cstddef>
 #include <cstring>
 #include <ios>
+#include <ostream>
 #include <streambuf>
+#include <string>
 #include <vector>
 
 namespace aiebu {
 
 // Seekable output stream buffer that writes directly into a std::vector<char>.
 //
-// Used to serialise an ELFIO image straight into a vector:
-//
-//   std::vector<char> out;
-//   vector_ostreambuf sb(out);
-//   std::ostream os(&sb);
-//   elfio.save(os);
+// Used by save_elf_to_vector() below to serialise an ELFIO image straight into
+// a vector.
 //
 // Compared with std::ostringstream this avoids holding a second copy of the
 // image, and it is not subject to the INT_MAX (2GB) limit of MSVC's
@@ -86,6 +87,21 @@ private:
   std::vector<char>* m_buf; // not owned; must outlive this stream buffer
   std::size_t m_pos;
 };
+
+// Serialise an ELFIO image into a std::vector<char>.
+//
+// Throws aiebu::error (internal_error) carrying `what` if ELFIO reports a
+// failure or the stream ends up in a failed state.
+inline std::vector<char>
+save_elf_to_vector(ELFIO::elfio& elf, const std::string& what = "Failed to serialize ELF")
+{
+  std::vector<char> out;
+  vector_ostreambuf sbuf(out);
+  std::ostream os(&sbuf);
+  if (!elf.save(os) || !os)
+    throw error(error::error_code::internal_error, what);
+  return out;
+}
 
 }
 #endif // AIEBU_COMMON_VECTOR_OSTREAMBUF_H_

@@ -7,7 +7,6 @@
 #include "common/vector_ostreambuf.h"
 
 #include <limits>
-#include <ostream>
 
 namespace aiebu {
 
@@ -169,14 +168,7 @@ finalize()
 {
   add_note(NT_XRT_UID, ".note.xrt.UID", m_uid.calculate());
   log_info() << "UID:" << m_uid.str() << "\n";
-  // Serialise straight into the vector: no intermediate string copy and no
-  // 2GB std::stringbuf limit on MSVC.
-  std::vector<char> out;
-  vector_ostreambuf sbuf(out);
-  std::ostream os(&sbuf);
-  if (!m_elfio.save(os) || !os)
-    throw error(error::error_code::internal_error, "Failed to serialize ELF");
-  return m_compressor->compress(std::move(out));
+  return m_compressor->compress(save_elf_to_vector(m_elfio));
 }
 
 std::vector<uint32_t>

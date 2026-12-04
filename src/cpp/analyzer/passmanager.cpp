@@ -72,11 +72,7 @@ inline void elf_debug_dump(const ELFIO::elfio &nbin) {
 inline void elf_layout(ELFIO::elfio &ebin) {
   // The serialized image is discarded; saving is only done to make ELFIO lay
   // out the sections and segments.
-  std::vector<char> discard;
-  vector_ostreambuf sbuf(discard);
-  std::ostream os(&sbuf);
-  if (!ebin.save(os) || !os)
-    throw error(error::error_code::internal_error, "ELF layout generation failed\n");
+  save_elf_to_vector(ebin, "ELF layout generation failed\n");
 }
 
 class passmanager::passmanager_impl {

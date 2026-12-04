@@ -598,10 +598,7 @@ aiebu_assembler(ELFIO::elfio* elf)
   if (!elf)
     throw error(error::error_code::invalid_input, "elf pointer is null");
 
-  vector_ostreambuf sbuf(elf_data);
-  std::ostream os(&sbuf);
-  if (!elf->save(os) || !os)
-    throw error(error::error_code::internal_error, "Failed to serialize ELF");
+  elf_data = save_elf_to_vector(*elf);
 }
 
 aiebu_assembler::
