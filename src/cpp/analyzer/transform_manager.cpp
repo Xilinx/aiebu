@@ -16,6 +16,7 @@
 #include "ops/ops.h"
 #include "common/symbol.h"
 #include "common/utils.h"
+#include "common/vector_ostreambuf.h"
 #include "common/uid_md5.h"
 #include "elf/elfwriter.h"
 #include "analyzer/transform_manager.h"
@@ -1140,11 +1141,13 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
   update_uid_section();
 
   // Serialize modified ELF back to binary format
-  std::stringstream stream;
-  stream << std::noskipws;
-  m_elfio.save(stream);
+  std::vector<char> out;
+  vector_ostreambuf sbuf(out);
+  std::ostream os(&sbuf);
+  if (!m_elfio.save(os) || !os)
+    throw error(error::error_code::internal_error, "Failed to serialize ELF\n");
 
-  return std::vector<char>(std::istream_iterator<char>(stream), std::istream_iterator<char>());
+  return out;
 }
 
 /**
@@ -1317,11 +1320,13 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
    symtab->set_data(symtab_copy.data(), static_cast<ELFIO::Elf_Word>(symtab_copy.size()));
 
    // Serialize modified ELF back to binary format
-   std::stringstream stream;
-   stream << std::noskipws;
-   m_elfio.save(stream);
+   std::vector<char> out;
+   vector_ostreambuf sbuf(out);
+   std::ostream os(&sbuf);
+   if (!m_elfio.save(os) || !os)
+     throw error(error::error_code::internal_error, "Failed to serialize ELF\n");
 
-   return std::vector<char>(std::istream_iterator<char>(stream), std::istream_iterator<char>());
+   return out;
  }
 
 /**

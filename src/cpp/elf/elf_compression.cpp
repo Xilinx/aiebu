@@ -2,12 +2,13 @@
 // Copyright (C) 2026, Advanced Micro Devices, Inc. All rights reserved.
 
 #include "elf_compression.h"
+#include "common/vector_ostreambuf.h"
 
 #include <cstdint>
 #include <cstring>
 #include <limits>
 #include <map>
-#include <sstream>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -329,12 +330,12 @@ compress_elf_zstd(const std::vector<char>& elf_bytes, int level)
       dst->set_address(0);
       dst->set_addr_align(1);
       dst->append_data(reinterpret_cast<const char*>(it->second.data()),
-                       static_cast<ELFIO::Elf_Word>(it->second.size()));
+                       static_cast<ELFIO::Elf_Xword>(it->second.size()));
     } else if (src->get_type() != ELFIO::SHT_NOBITS) {
       const char* d = src->get_data();
       const std::size_t sz = src->get_size();
       if (d != nullptr && sz > 0)
-        dst->append_data(d, static_cast<ELFIO::Elf_Word>(sz));
+        dst->append_data(d, static_cast<ELFIO::Elf_Xword>(sz));
     }
 
     pending.push_back({src, dst});
@@ -345,13 +346,12 @@ compress_elf_zstd(const std::vector<char>& elf_bytes, int level)
 
   recreate_segments(writer);
 
-  std::ostringstream oss;
-  if (!writer.save(oss))
+  std::vector<char> out;
+  aiebu::vector_ostreambuf sbuf(out);
+  std::ostream os(&sbuf);
+  if (!writer.save(os) || !os)
     throw std::runtime_error("ZstdElfCompressor: failed to save output ELF");
 
-  std::string bytes = oss.str();
-  std::vector<char> out{std::make_move_iterator(bytes.begin()),
-                        std::make_move_iterator(bytes.end())};
   return {std::move(out), stats};
 }
 
@@ -501,7 +501,7 @@ std::vector<char> decompress_elf_impl(const std::vector<char>& elf_bytes)
       dst->set_flags(decompressed_section_flags(flags, name));
       dst->set_addr_align(ch_addralign);  // restored from Chdr
       dst->set_address(src->get_address());
-      dst->append_data(uncompressed.data(), static_cast<ELFIO::Elf_Word>(uncompressed.size()));
+      dst->append_data(uncompressed.data(), static_cast<ELFIO::Elf_Xword>(uncompressed.size()));
     } else {
       dst->set_flags(flags);
       dst->set_addr_align(src->get_addr_align());
@@ -513,7 +513,7 @@ std::vector<char> decompress_elf_impl(const std::vector<char>& elf_bytes)
         const char* d = src->get_data();
         const std::size_t sz = src->get_size();
         if (d != nullptr && sz > 0)
-          dst->append_data(d, static_cast<ELFIO::Elf_Word>(sz));
+          dst->append_data(d, static_cast<ELFIO::Elf_Xword>(sz));
       }
     }
 
@@ -525,13 +525,13 @@ std::vector<char> decompress_elf_impl(const std::vector<char>& elf_bytes)
 
   recreate_segments(writer);
 
-  std::ostringstream oss;
-  if (!writer.save(oss))
+  std::vector<char> out;
+  aiebu::vector_ostreambuf sbuf(out);
+  std::ostream os(&sbuf);
+  if (!writer.save(os) || !os)
     throw std::runtime_error("AutoElfDecompressor: failed to save output ELF");
 
-  std::string bytes = oss.str();
-  return {std::make_move_iterator(bytes.begin()),
-          std::make_move_iterator(bytes.end())};
+  return out;
 }
 
 } // namespace

@@ -4,9 +4,10 @@
 #include "elfwriter.h"
 #include "logger.h"
 #include "aiebu/aiebu_error.h"
+#include "common/vector_ostreambuf.h"
 
-#include <sstream>
-#include <cstring>
+#include <limits>
+#include <ostream>
 
 namespace aiebu {
 
@@ -56,8 +57,15 @@ add_section(const elf_section& data)
   sec->set_addr_align(data.get_align());
   const std::vector<uint8_t>& buf = data.get_buffer();
 
+  // ELF32 section sizes are 32-bit: fail loudly rather than truncate the data.
+  if (m_elfio.get_class() == ELFIO::ELFCLASS32
+      && buf.size() > std::numeric_limits<ELFIO::Elf_Word>::max())
+    throw error(error::error_code::invalid_asm,
+                "Section '" + data.get_name() + "' is " + std::to_string(buf.size())
+                + " bytes, which exceeds the 4GB ELF32 section size limit");
+
   if (!buf.empty())
-    sec->set_data(reinterpret_cast<const char*>(buf.data()), static_cast<ELFIO::Elf_Word>(buf.size()));
+    sec->set_data(reinterpret_cast<const char*>(buf.data()), static_cast<ELFIO::Elf_Xword>(buf.size()));
   sec->set_info( data.get_info() );
   if (!data.get_link().empty())
   {
@@ -161,12 +169,13 @@ finalize()
 {
   add_note(NT_XRT_UID, ".note.xrt.UID", m_uid.calculate());
   log_info() << "UID:" << m_uid.str() << "\n";
-  std::ostringstream oss;
-  m_elfio.save( oss );
-  const std::string bytes = oss.str();
-  std::vector<char> out(bytes.size());
-  if (!bytes.empty())
-    std::memcpy(out.data(), bytes.data(), bytes.size());
+  // Serialise straight into the vector: no intermediate string copy and no
+  // 2GB std::stringbuf limit on MSVC.
+  std::vector<char> out;
+  vector_ostreambuf sbuf(out);
+  std::ostream os(&sbuf);
+  if (!m_elfio.save(os) || !os)
+    throw error(error::error_code::internal_error, "Failed to serialize ELF");
   return m_compressor->compress(std::move(out));
 }
 
