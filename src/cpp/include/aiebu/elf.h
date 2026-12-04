@@ -4,6 +4,7 @@
 #ifndef AIEBU_ELF_H_
 #define AIEBU_ELF_H_
 
+#include "aiebu/aiebu_elf_constants.h"
 #include "aiebu/detail/span.h"
 
 #include <array>
@@ -46,12 +47,12 @@ public:
   // Values match ELF e_ident[EI_OSABI].
   ////////////////////////////////////////////////////////////////
   enum class platform : uint8_t {
-    aie2p         = 69,   // 0x45
-    aie2ps_legacy = 70,   // 0x46  legacy group ELF
-    aie2ps        = 64,   // 0x40
-    aie4          = 75,   // 0x4B
-    aie4a         = 86,   // 0x56
-    aie4z         = 105   // 0x69
+    aie2p         = aiebu::osabi_aie2p,        // 0x45
+    aie2ps_legacy = aiebu::osabi_aie2ps_group, // 0x46 legacy group ELF
+    aie2ps        = aiebu::osabi_aie2ps,       // 0x40 
+    aie4          = aiebu::osabi_aie4,         // 0x4B
+    aie4a         = aiebu::osabi_aie4a,        // 0x56
+    aie4z         = aiebu::osabi_aie4z         // 0x69
   };
 
   ////////////////////////////////////////////////////////////////
@@ -194,9 +195,8 @@ public:
   void
   save(std::ostream& stream) const;
 
-  // Temporary escape hatch — returns the underlying ELFIO object.
-  // Used by xrt_kernel.cpp (AIEDebug) and xdp elf_helper.cpp (save) until
-  // Step 1.3 replaces those call sites.  Do not add new uses.
+  // Get the underlying ELFIO object.
+  // Used internally within aiebu.
   const ELFIO::elfio&
   get_elfio() const;
 
