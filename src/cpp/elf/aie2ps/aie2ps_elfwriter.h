@@ -6,6 +6,7 @@
 
 #include <elfwriter.h>
 #include <aie_elf_constants.h>
+#include <datatype_note.h>
 
 namespace aiebu {
 
@@ -22,9 +23,13 @@ class aie2ps_config_elf_writer: public elf_writer
   const std::string xrt_configuration = ".note.xrt.configuration";
   const std::string const_kernel_signature = "kernel.signature";
 
+  std::vector<char> m_datatypes_note; // packed binary descriptor for .note.xrt.datatypes
+
 public:
   aie2ps_config_elf_writer(): elf_writer(osabi_aie2ps_group, elf_version_legacy_config)
   { }
+
+  void set_datatypes_note(std::vector<char> note) { m_datatypes_note = std::move(note); }
 
   /**
    * This function gets config_writer object which has map<kernel, map<instance, vector<pages>>.
@@ -40,6 +45,11 @@ public:
     uint32_t index=0;
 
     process_global_custom_sections_if_any(mconfig_writer->get_global_custom_sections());
+
+    // Build and store the datatypes NOTE descriptor (if datatypes JSON was provided)
+    const auto& dtjson = mconfig_writer->get_datatypes_json();
+    if (!dtjson.empty())
+      set_datatypes_note(build_datatypes_note_descriptor(dtjson));
 
     for( auto& [kernel, instances] : mconfig_writer->get_kernel_map())
     {
@@ -67,6 +77,10 @@ public:
     std::memcpy(configuration_vec.data(), &col, sizeof(uint32_t));
 
     add_note(NT_XRT_PARTITION_SIZE, xrt_configuration, configuration_vec);
+
+    if (!m_datatypes_note.empty())
+      add_note(NT_XRT_DATATYPES, ".note.xrt.datatypes", m_datatypes_note);
+
     auto result = finalize();
     return result;
   }

@@ -21,6 +21,7 @@ public:
 class config_preprocessed_output_base : public preprocessed_output
 {
   std::map<std::string, std::vector<uint8_t>> m_global_custom_sections;
+  std::vector<uint8_t> m_datatypes_json;
 
 public:
   void set_global_custom_sections(const std::map<std::string, std::vector<uint8_t>>& sections)
@@ -31,6 +32,16 @@ public:
   const std::map<std::string, std::vector<uint8_t>>& get_global_custom_sections() const
   {
     return m_global_custom_sections;
+  }
+
+  void set_datatypes_json(const std::vector<uint8_t>& json)
+  {
+    m_datatypes_json = json;
+  }
+
+  const std::vector<uint8_t>& get_datatypes_json() const
+  {
+    return m_datatypes_json;
   }
 };
 

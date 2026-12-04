@@ -156,6 +156,7 @@ class config_writer_base : public writer
 protected:
   std::vector<std::shared_ptr<writer>> m_global_custom_sections; // NOLINT(cppcoreguidelines-non-private-member-variables-in-classes)
   std::vector<std::shared_ptr<writer>> m_global_debug_sections; // NOLINT(cppcoreguidelines-non-private-member-variables-in-classes)
+  std::vector<uint8_t> m_datatypes_json; // NOLINT(cppcoreguidelines-non-private-member-variables-in-classes)
 
 public:
   void add_global_custom_section(std::shared_ptr<writer> val)
@@ -176,6 +177,16 @@ public:
   const std::vector<std::shared_ptr<writer>>& get_global_debug_sections() const
   {
     return m_global_debug_sections;
+  }
+
+  void set_datatypes_json(const std::vector<uint8_t>& json)
+  {
+    m_datatypes_json = json;
+  }
+
+  const std::vector<uint8_t>& get_datatypes_json() const
+  {
+    return m_datatypes_json;
   }
 
   void add_section_writers_from_custom_section_map(

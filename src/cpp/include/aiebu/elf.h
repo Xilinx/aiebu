@@ -172,6 +172,12 @@ public:
   uint32_t
   get_partition_size() const;
 
+  // Returns the AMD AIE datatype enum values recorded in the
+  // .note.xrt.datatypes section, sorted in ascending order.
+  // Returns an empty vector when the section is absent (ELF has no datatype info).
+  std::vector<uint16_t>
+  get_datatypes() const;
+
   ////////////////////////////////////////////////////////////////
   // Kernel metadata
   ////////////////////////////////////////////////////////////////

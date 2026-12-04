@@ -31,6 +31,7 @@ constexpr ELFIO::Elf_Word max_sections = 65279; //65280 - 1;
 constexpr ELFIO::Elf_Word NT_XRT_UID = 4;
 constexpr ELFIO::Elf_Word NT_XRT_UUID       = 5;
 constexpr ELFIO::Elf_Word NT_XRT_PARTITION_SIZE = 6;
+constexpr ELFIO::Elf_Word NT_XRT_DATATYPES  = 7;
 
 class elf_section
 {
