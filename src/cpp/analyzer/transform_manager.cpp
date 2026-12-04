@@ -16,6 +16,7 @@
 #include "ops/ops.h"
 #include "common/symbol.h"
 #include "common/utils.h"
+#include "common/vector_ostreambuf.h"
 #include "common/uid_md5.h"
 #include "elf/elfwriter.h"
 #include "analyzer/transform_manager.h"
@@ -1140,11 +1141,7 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
   update_uid_section();
 
   // Serialize modified ELF back to binary format
-  std::stringstream stream;
-  stream << std::noskipws;
-  m_elfio.save(stream);
-
-  return std::vector<char>(std::istream_iterator<char>(stream), std::istream_iterator<char>());
+  return save_elf_to_vector(m_elfio);
 }
 
 /**
@@ -1317,11 +1314,7 @@ update_rela_sections(const std::vector<arginfo>& entries, const std::string& ker
    symtab->set_data(symtab_copy.data(), static_cast<ELFIO::Elf_Word>(symtab_copy.size()));
 
    // Serialize modified ELF back to binary format
-   std::stringstream stream;
-   stream << std::noskipws;
-   m_elfio.save(stream);
-
-   return std::vector<char>(std::istream_iterator<char>(stream), std::istream_iterator<char>());
+   return save_elf_to_vector(m_elfio);
  }
 
 /**
