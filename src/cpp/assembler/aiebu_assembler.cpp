@@ -9,6 +9,7 @@
 #include "reporter.h"
 #include "symbol.h"
 #include "utils.h"
+#include "common/vector_ostreambuf.h"
 #include "file_utils.h"
 #include "transform_manager.h"
 #include "tools/dwarf_reader.h"
@@ -26,7 +27,7 @@
 #include <string>
 #include <limits>
 #include <iterator>
-#include <sstream>
+#include <ostream>
 
 namespace aiebu {
 
@@ -597,12 +598,7 @@ aiebu_assembler(ELFIO::elfio* elf)
   if (!elf)
     throw error(error::error_code::invalid_input, "elf pointer is null");
 
-  std::ostringstream stream;
-  elf->save(stream);
-  std::string bytes = stream.str();
-  elf_data.assign(
-      std::make_move_iterator(bytes.begin()),
-      std::make_move_iterator(bytes.end()));
+  elf_data = save_elf_to_vector(*elf);
 }
 
 aiebu_assembler::
