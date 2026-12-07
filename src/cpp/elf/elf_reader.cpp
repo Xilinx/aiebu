@@ -1759,8 +1759,9 @@ elf::get_section(std::string_view name) const
 void
 elf::save(std::ostream& stream) const
 {
-  // NOLINTNEXTLINE
-  const_cast<ELFIO::elfio&>(m_reader->m_elfio).save(stream);
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+  if (!const_cast<ELFIO::elfio&>(m_reader->m_elfio).save(stream) || !stream)
+    throw std::runtime_error("Failed to serialize ELF");
 }
 
 const std::map<uint32_t, uint32_t>&

@@ -81,6 +81,30 @@ aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
                         struct pm_ctrlpkt* pm_ctrlpkts,
                         size_t pm_ctrlpkt_size);
 
+/*
+ * Extended variant of aiebu_assembler_get_elf that supports ELF images larger
+ * than INT_MAX (2 GB).  Identical parameters and behaviour; the only difference
+ * is the return type: int64_t allows returning sizes up to the full 32-bit ELF
+ * file-size limit (~4 GB) while still encoding negative POSIX error codes.
+ *
+ * On success returns the ELF size in bytes (always > 0).
+ * On failure returns a negative POSIX error code (e.g. -EINVAL, -ENOMEM).
+ *
+ */
+int64_t
+aiebu_assembler_get_elf_v2(enum aiebu_assembler_buffer_type type,
+                         const char* buffer1,
+                         size_t buffer1_size,
+                         const char* buffer2,
+                         size_t buffer2_size,
+                         void** elf_buf,
+                         const char* patch_json,
+                         size_t patch_json_size,
+                         const char* libs,
+                         const char* libpaths,
+                         struct pm_ctrlpkt* pm_ctrlpkts,
+                         size_t pm_ctrlpkt_size);
+
 #ifdef __cplusplus
 }
 #endif

@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstring>
 #include <ios>
+#include <limits>
 #include <ostream>
 #include <streambuf>
 #include <string>
@@ -108,6 +109,12 @@ save_elf_to_vector(ELFIO::elfio& elf, const std::string& what = "Failed to seria
   std::ostream os(&sbuf);
   if (!elf.save(os) || !os)
     throw error(error::error_code::internal_error, what);
+
+  if (elf.get_class() == ELFIO::ELFCLASS32
+      && out.size() > std::numeric_limits<uint32_t>::max())
+    throw error(error::error_code::internal_error,
+                "ELF32 total file size (" + std::to_string(out.size()) +
+                " bytes) exceeds the 4GB limit; e_shoff/e_phoff would be truncated");
   return out;
 }
 
