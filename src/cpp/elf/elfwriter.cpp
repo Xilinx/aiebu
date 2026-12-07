@@ -2,11 +2,18 @@
 // Copyright (C) 2024-2025, Advanced Micro Devices, Inc. All rights reserved.
 
 #include "elfwriter.h"
+#include "elf_compression.h"
 #include "logger.h"
 #include "aiebu/aiebu_error.h"
 #include "common/vector_ostreambuf.h"
 
-#include <limits>
+#include <algorithm>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace aiebu {
 
@@ -58,7 +65,7 @@ add_section(const elf_section& data)
 
   // ELF32 section sizes are 32-bit: fail loudly rather than truncate the data.
   if (m_elfio.get_class() == ELFIO::ELFCLASS32
-      && buf.size() > std::numeric_limits<ELFIO::Elf_Word>::max())
+      && buf.size() > elf32_size_limit)
     throw error(error::error_code::invalid_asm,
                 "Section '" + data.get_name() + "' is " + std::to_string(buf.size())
                 + " bytes, which exceeds the 4GB ELF32 section size limit");
@@ -162,12 +169,96 @@ add_note(ELFIO::Elf_Word type, const std::string& name, const std::vector<char>&
   note_writer.add_note( type, "XRT", dec.data(), static_cast<ELFIO::Elf_Word>(dec.size()) );
 }
 
+// ELF32 stores every file offset (e_phoff, e_shoff, p_offset, sh_offset) and
+// size (p_filesz, sh_size) in 32 bits.  ELFIO lays the file out with 64-bit
+// arithmetic and silently truncates when writing the headers, so an image
+// larger than 4GB would be emitted as a corrupt ELF.  Reject it up front.
+//
+// The size is estimated from the same layout rules ELFIO::save() applies:
+//   ELF header + program header table
+//   + file-backed section data (SHT_NOBITS / SHT_NULL take no file space)
+//   + alignment padding (per section, and per segment start)
+//   + section header table (placed last, 16-byte aligned)
+// Padding is an upper bound, so the estimate may exceed the real size by a few
+// bytes per section, never the other way round.
+uint64_t
+align_padding(uint64_t align)
+{
+  // sh_addralign / p_align of 0 or 1 means "no alignment".  Clamp so a bogus
+  // huge alignment cannot overflow the running total.
+  return align > 1 ? std::min(align - 1, elf32_size_limit) : 0;
+}
+
+void
+check_elf32_size(const ELFIO::elfio& elf)
+{
+  if (elf.get_class() != ELFIO::ELFCLASS32)
+    return;
+
+  // Header tables use the entry sizes ELFIO will actually write.
+  // The trailing 16 is an upper bound on the padding ELFIO inserts before the
+  // section header table. ELFIO's layout_section_table() advances the file
+  // position by `16 - (pos % 16)`, which is at most 16 bytes (the 16 case
+  // happens when pos is already 16-byte aligned, so no padding is needed but
+  // the formula still adds 16). Bounding it with 16 keeps the estimate safe.
+  uint64_t total = elf.get_header_size()
+                 + uint64_t(elf.segments.size()) * elf.get_segment_entry_size()
+                 + uint64_t(elf.sections.size()) * elf.get_section_entry_size()
+                 + 16; //NOLINT
+
+  // Per-segment padding. Before laying out a segment, ELFIO moves the file
+  // position forward so it is congruent to the segment's virtual address modulo
+  // the segment alignment (see layout_segments_and_their_sections()). That adds
+  // fewer than `align` bytes. ELFIO::save() first raises the segment alignment
+  // to the largest sh_addralign of its sections (calc_segment_alignment()), so
+  // do the same here to get the alignment ELFIO will really use.
+  for (const auto& seg : elf.segments) {
+    uint64_t seg_align = seg->get_align();
+    for (ELFIO::Elf_Half i = 0; i < seg->get_sections_num(); ++i)
+      seg_align = std::max<uint64_t>(seg_align,
+                    elf.sections[seg->get_section_index_at(i)]->get_addr_align());
+    total += align_padding(seg_align);     // padding before the segment's first section
+  }
+
+  // Per-section data. Every section that has file contents adds its size plus
+  // the padding ELFIO inserts to honour its sh_addralign (a section is placed
+  // at the next offset that is a multiple of its alignment, so the padding is
+  // at most `align - 1` bytes).
+  // A single section larger than 4GB is rejected by name first, so the error
+  // points at the culprit instead of only reporting a too-large total. This
+  // also catches sections that grew after add_section() validated them
+  // (notes, .symtab, .dynsym, ... are filled through ELFIO accessors).
+  for (const auto& sec : elf.sections) {
+    if (sec->get_type() == ELFIO::SHT_NOBITS || sec->get_type() == ELFIO::SHT_NULL)
+      continue;                            // occupies no file space
+
+    const uint64_t size = sec->get_size();
+    if (size > elf32_size_limit)
+      throw error(error::error_code::invalid_asm,
+                  "Section '" + sec->get_name() + "' is " + std::to_string(size) +
+                  " bytes, which exceeds the 4GB ELF32 limit");
+
+    total += size + align_padding(sec->get_addr_align());
+  }
+
+  if (total > elf32_size_limit)
+    throw error(error::error_code::invalid_asm,
+                "ELF is about " + std::to_string(total) +
+                " bytes, which exceeds the 4GB ELF32 limit");
+}
+
 std::vector<char>
 elf_writer::
 finalize()
 {
   add_note(NT_XRT_UID, ".note.xrt.UID", m_uid.calculate());
   log_info() << "UID:" << m_uid.str() << "\n";
+
+  // Must run after the last section has been added (UID note above) and before
+  // serialisation / compression: the compressor re-reads the serialised ELF, so
+  // it needs valid 32-bit offsets even if the compressed result would be small.
+  check_elf32_size(m_elfio);
+
   return m_compressor->compress(save_elf_to_vector(m_elfio));
 }
 
