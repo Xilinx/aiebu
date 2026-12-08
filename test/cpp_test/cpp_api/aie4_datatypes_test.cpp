@@ -5,7 +5,7 @@
 //
 // Verifies that:
 // 1. When a DataTypes customer_section is present in config.json, the assembled
-//    ELF contains a .note.xrt.datatypes NOTE with the correct deduped ONNX values.
+//    ELF contains a .note.xrt.datatypes NOTE with the correct deduped AMD AIE enum values.
 // 2. When no DataTypes section is present, get_datatypes() returns an empty vector.
 // 3. An unknown datatype string in datatypes.json throws aiebu::error.
 //
@@ -17,6 +17,7 @@
 
 #include "aiebu/aiebu_assembler.h"
 #include "aiebu/aiebu_error.h"
+#include "aiebu/aie_datatype.h"
 #include "aiebu/elf.h"
 
 #include <filesystem>
@@ -67,11 +68,11 @@ static bool run_test(const std::string& testcase_path)
       if (dts.size() != 2) {
         std::cerr << "  FAIL: expected 2 datatypes, got " << dts.size() << "\n";
         all_ok = false;
-      } else if (dts[0] != 3 || dts[1] != 7) { // NOLINT(cppcoreguidelines-avoid-magic-numbers)
-        std::cerr << "  FAIL: expected [3, 7], got [" << dts[0] << ", " << dts[1] << "]\n";
+      } else if (dts[0] != aiebu::aie_datatype::INT4 || dts[1] != aiebu::aie_datatype::FP8) {
+        std::cerr << "  FAIL: expected [INT4, FP8]\n";
         all_ok = false;
       } else {
-        std::cout << "  PASS: datatypes = [" << dts[0] << ", " << dts[1] << "] (INT4=3, FP8=7)\n";
+        std::cout << "  PASS: datatypes = [INT4, FP8]\n";
       }
     } catch (const aiebu::error& ex) {
       std::cerr << "  FAIL: unexpected aiebu::error: " << ex.what() << "\n";

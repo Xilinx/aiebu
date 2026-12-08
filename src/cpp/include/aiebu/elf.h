@@ -5,6 +5,7 @@
 #define AIEBU_ELF_H_
 
 #include "aiebu/detail/span.h"
+#include "aiebu/aie_datatype.h"
 
 #include <array>
 #include <cstdint>
@@ -174,7 +175,7 @@ public:
   // Returns the AMD AIE datatype enum values recorded in the
   // .note.xrt.datatypes section, sorted in ascending order.
   // Returns an empty vector when the section is absent (ELF has no datatype info).
-  std::vector<uint16_t>
+  std::vector<aie_datatype>
   get_datatypes() const;
 
   ////////////////////////////////////////////////////////////////

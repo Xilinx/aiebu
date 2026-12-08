@@ -15,12 +15,14 @@
 //
 // Total descriptor size: 8 + 2 * count bytes.
 
+#include "aiebu/aie_datatype.h"
 #include "aiebu/aiebu_error.h"
 
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <set>
@@ -31,32 +33,41 @@
 
 namespace aiebu {
 
-// AMD AIE datatype enum values.
-inline const std::unordered_map<std::string, uint16_t>& datatype_name_to_enum()
+// Return a copy of s with every character uppercased (for case-insensitive lookup).
+inline std::string datatype_str_to_upper(std::string s)
 {
-  static const std::unordered_map<std::string, uint16_t> s_map = {
-    {"UNDEFINED",  0},
-    {"INT1",       1},
-    {"INT2",       2},
-    {"INT4",       3},
-    {"INT8",       4},
-    {"INT16",      5},
-    {"INT32",      6},
-    {"FP8",        7},
-    {"BF16",       8},
-    {"BFLOAT16",   8},  // common alias for BF16
-    {"FP16",       9},
-    {"FLOAT16",    9},  // common alias for FP16
-    {"FP32",      10},
-    {"FLOAT",     10},  // common alias for FP32
-    {"MXINT8",    11},
-    {"BFP16",     12},
-    {"MXFP4",     13},
-    {"MXFP6",     14},
-    {"MXFP8",     15},
-    {"MX4",       16},
-    {"MX6",       17},
-    {"MX9",       18},
+  std::transform(s.begin(), s.end(), s.begin(),
+                 [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+  return s;
+}
+
+// Map from (uppercased) datatype name string to aie_datatype enum value.
+inline const std::unordered_map<std::string, aie_datatype>& datatype_name_to_enum()
+{
+  // NOLINTNEXTLINE(cert-err58-cpp,bugprone-dynamic-static-initializers)
+  static const std::unordered_map<std::string, aie_datatype> s_map = {
+    {"UNDEFINED", aie_datatype::UNDEFINED},
+    {"INT1",      aie_datatype::INT1},
+    {"INT2",      aie_datatype::INT2},
+    {"INT4",      aie_datatype::INT4},
+    {"INT8",      aie_datatype::INT8},
+    {"INT16",     aie_datatype::INT16},
+    {"INT32",     aie_datatype::INT32},
+    {"FP8",       aie_datatype::FP8},
+    {"BF16",      aie_datatype::BF16},
+    {"BFLOAT16",  aie_datatype::BF16},   // common alias
+    {"FP16",      aie_datatype::FP16},
+    {"FLOAT16",   aie_datatype::FP16},   // common alias
+    {"FP32",      aie_datatype::FP32},
+    {"FLOAT",     aie_datatype::FP32},   // common alias
+    {"MXINT8",    aie_datatype::MXINT8},
+    {"BFP16",     aie_datatype::BFP16},
+    {"MXFP4",     aie_datatype::MXFP4},
+    {"MXFP6",     aie_datatype::MXFP6},
+    {"MXFP8",     aie_datatype::MXFP8},
+    {"MX4",       aie_datatype::MX4},
+    {"MX6",       aie_datatype::MX6},
+    {"MX9",       aie_datatype::MX9},
   };
   return s_map;
 }
@@ -101,47 +112,62 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
                 std::string("DataTypes JSON parse error: ") + e.what());
   }
 
+  constexpr int k_supported_version = 1;
+  const auto json_version = pt.get<int>("version", 0);
+  if (json_version != k_supported_version) {
+    throw error(error::error_code::invalid_input,
+                "DataTypes JSON: unsupported version " + std::to_string(json_version) +
+                " (expected 1)");
+  }
+
   const auto& dt_map = datatype_name_to_enum();
-  std::set<uint16_t> unique_datatypes;
+  std::set<aie_datatype> unique_datatypes;
+
+  // Helper: look up one uppercased datatype string and insert into the dedup set.
+  const auto insert_datatype = [&](const std::string& raw_str) {
+    auto dt_str = datatype_str_to_upper(raw_str);
+    auto it = dt_map.find(dt_str);
+    if (it == dt_map.end())
+      throw error(error::error_code::invalid_input,
+                  "DataTypes: unknown datatype \"" + dt_str + "\"");
+    unique_datatypes.insert(it->second);
+  };
 
   const auto& models_opt = pt.get_child_optional("models");
   if (!models_opt || models_opt->empty())
     return {};
 
-  for (const auto& [unused, model] : models_opt.get()) {
-    // Prefer "datatypes" (array) for multi-datatype-per-model; fall back to "datatype" (string).
-    const auto& dts_opt = model.get_child_optional("datatypes");
+  for (const auto& [/*key*/unused, model] : models_opt.get()) {
+    (void)unused;
+    const auto& dts_opt  = model.get_child_optional("datatypes");
+    const auto& dt_s_opt = model.get_child_optional("datatype");
+
+    // Model entry with no datatype info — skip it (may be a metadata-only entry).
+    if (!dts_opt && !dt_s_opt)
+      continue;
+
+    // Reject a model entry that carries both keys.
+    if (dts_opt && dt_s_opt) {
+      throw error(error::error_code::invalid_input,
+                  "DataTypes: model entry has both \"datatypes\" (array) and "
+                  "\"datatype\" (singular) — use only one per model entry");
+    }
+
     if (dts_opt) {
       if (!dts_opt->get_value<std::string>().empty()) {
         throw error(error::error_code::invalid_input,
                     "DataTypes: \"datatypes\" must be a JSON array "
                     "(e.g. [\"FP8\"]); use \"datatype\" (singular) for a single string");
       }
-      for (const auto& [unused2, dt_node] : dts_opt.get()) {
+      for (const auto& [/*key*/unused2, dt_node] : dts_opt.get()) {
         if (!unused2.empty()) {
           throw error(error::error_code::invalid_input,
                       "DataTypes: \"datatypes\" must be a JSON array");
         }
-        auto dt_str = dt_node.get_value<std::string>();
-        auto it = dt_map.find(dt_str);
-        if (it == dt_map.end())
-          throw error(error::error_code::invalid_input,
-                      "DataTypes: unknown datatype \"" + dt_str + "\"");
-        unique_datatypes.insert(it->second);
+        insert_datatype(dt_node.get_value<std::string>());
       }
     } else {
-      std::string dt_str;
-      try {
-        dt_str = model.get<std::string>("datatype");
-      } catch (const std::exception& e) {
-        throw error(error::error_code::invalid_input,
-                    std::string("DataTypes: model entry missing 'datatype' or 'datatypes' field: ") + e.what());
-      }
-      auto it = dt_map.find(dt_str);
-      if (it == dt_map.end())
-        throw error(error::error_code::invalid_input,
-                    "DataTypes: unknown datatype \"" + dt_str + "\"");
-      unique_datatypes.insert(it->second);
+      insert_datatype(dt_s_opt->get_value<std::string>());
     }
   }
 
@@ -149,22 +175,24 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
     return {};
 
   // Build descriptor: version(u16) + count(u16) + flags(u32) + datatypes[count](u16 each)
-  const uint16_t version = 1;
+  const auto version = uint16_t{1};
   const auto count   = static_cast<uint16_t>(unique_datatypes.size());
-  const uint32_t flags   = 0;
+  const auto flags   = uint32_t{0}; // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 
-  const size_t desc_size = 8 + 2 * count;
+  const size_t desc_size = sizeof(version) + sizeof(count) + sizeof(flags) +
+                           static_cast<size_t>(count) * sizeof(uint16_t);
   std::vector<char> desc(desc_size, 0);
 
   size_t off = 0;
-  std::memcpy(desc.data() + off, &version, sizeof(version)); off += 2;
-  std::memcpy(desc.data() + off, &count,   sizeof(count));   off += 2;
-  std::memcpy(desc.data() + off, &flags,   sizeof(flags));   off += 4;
+  std::memcpy(desc.data() + off, &version, sizeof(version)); off += sizeof(version);
+  std::memcpy(desc.data() + off, &count,   sizeof(count));   off += sizeof(count);
+  std::memcpy(desc.data() + off, &flags,   sizeof(flags));   off += sizeof(flags);
 
-  // unique_datatypes is a std::set — already sorted
-  for (uint16_t val : unique_datatypes) {
+  // unique_datatypes is a std::set<aie_datatype> — already sorted by enum value
+  for (aie_datatype dt : unique_datatypes) {
+    const auto val = static_cast<uint16_t>(dt);
     std::memcpy(desc.data() + off, &val, sizeof(val));
-    off += 2;
+    off += sizeof(val);
   }
 
   return desc;

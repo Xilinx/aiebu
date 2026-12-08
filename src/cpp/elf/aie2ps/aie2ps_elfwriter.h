@@ -46,10 +46,15 @@ public:
 
     process_global_custom_sections_if_any(mconfig_writer->get_global_custom_sections());
 
-    // Build and store the datatypes NOTE descriptor (if datatypes JSON was provided)
+    // Build and store the datatypes NOTE descriptor (if datatypes JSON was provided).
+    // Feed the descriptor into the UID hash so that two ELFs differing only in
+    // datatypes get distinct UIDs.
     const auto& dtjson = mconfig_writer->get_datatypes_json();
-    if (!dtjson.empty())
-      set_datatypes_note(build_datatypes_note_descriptor(dtjson));
+    if (!dtjson.empty()) {
+      auto note = build_datatypes_note_descriptor(dtjson);
+      m_uid.update(note);
+      set_datatypes_note(std::move(note));
+    }
 
     for( auto& [kernel, instances] : mconfig_writer->get_kernel_map())
     {

@@ -1733,7 +1733,7 @@ elf::get_partition_size() const
 const std::vector<elf::kernel>&
 elf::get_kernels() const { return m_reader->m_kernels; }
 
-std::vector<uint16_t>
+std::vector<aie_datatype>
 elf::get_datatypes() const
 {
   static constexpr size_t desc_header_size = 8; // version(2) + count(2) + flags(4)
@@ -1762,9 +1762,9 @@ elf::get_datatypes() const
                              std::to_string(data.size()) + " expected " +
                              std::to_string(expected_size));
 
-  std::vector<uint16_t> result(count);
+  std::vector<aie_datatype> result(count);
   for (uint16_t i = 0; i < count; ++i)
-    std::memcpy(&result[i], data.data() + desc_header_size + static_cast<size_t>(i) * 2, sizeof(uint16_t));
+    std::memcpy(&result[i], data.data() + desc_header_size + static_cast<size_t>(i) * sizeof(aie_datatype), sizeof(aie_datatype));
 
   return result;
 }
