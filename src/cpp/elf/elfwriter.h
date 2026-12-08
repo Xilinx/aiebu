@@ -4,16 +4,19 @@
 #ifndef _AIEBU_ELF_ELF_WRITER_H_
 #define _AIEBU_ELF_ELF_WRITER_H_
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include "writer.h"
 #include "symbol.h"
 #include "elfio/elfio.hpp"
 #include "uid_md5.h"
 #include "elf_compression.h"
 #include "aie_elf_constants.h"
+#include "common/elf_size_check.h"
 
 namespace aiebu {
 
