@@ -5,7 +5,6 @@
 #define _AIEBU_ELF_ELF_WRITER_H_
 
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -17,6 +16,7 @@
 #include "uid_md5.h"
 #include "elf_compression.h"
 #include "aie_elf_constants.h"
+#include "common/elf_size_check.h"
 
 namespace aiebu {
 
@@ -27,7 +27,6 @@ constexpr int phdr_align = 8;
 constexpr int program_header_static_count = 2;
 constexpr int program_header_dynamic_count = 3;
 constexpr int SHT_CUSTOM_SECTION = ELFIO::SHT_LOUSER + 1;
-constexpr uint64_t elf32_size_limit = std::numeric_limits<uint32_t>::max();
 // elfio support max 0xff00 section, beyond that extended section support is needed
 // which elfio dont support.
 constexpr ELFIO::Elf_Word max_sections = 65279; //65280 - 1;
@@ -35,6 +34,7 @@ constexpr ELFIO::Elf_Word max_sections = 65279; //65280 - 1;
 constexpr ELFIO::Elf_Word NT_XRT_UID = 4;
 constexpr ELFIO::Elf_Word NT_XRT_UUID       = 5;
 constexpr ELFIO::Elf_Word NT_XRT_PARTITION_SIZE = 6;
+
 class elf_section
 {
   std::string m_name;
