@@ -735,6 +735,11 @@ aiebu_assembler_get_elf_v2(enum aiebu_assembler_buffer_type type,
                          struct pm_ctrlpkt* pm_ctrlpkts,
                          size_t pm_ctrlpkt_size)
 {
+  if (!elf_buf) {
+    aiebu::log_error() << "Invalid elf_buf pointer\n";
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_input);
+  }
+
   // Always initialise *elf_buf so callers never see a stale pointer on error.
   *elf_buf = nullptr;
 
