@@ -4,6 +4,7 @@
 #define AIEBU_COMMON_VECTOR_OSTREAMBUF_H_
 
 #include "aiebu/aiebu_error.h"
+#include "common/elf_size_check.h"
 #include "elfio/elfio.hpp"
 
 #include <cstddef>
@@ -90,11 +91,18 @@ private:
 
 // Serialise an ELFIO image into a std::vector<char>.
 //
+// Throws aiebu::error (invalid_asm) if the image does not fit in ELF32: ELFIO
+// would write it with truncated offsets rather than fail (see
+// check_elf32_size()).  Every aiebu path that serialises an ELF comes through
+// here, so the writer, the compressor and the decompressor are all covered.
+//
 // Throws aiebu::error (internal_error) carrying `what` if ELFIO reports a
 // failure or the stream ends up in a failed state.
 inline std::vector<char>
 save_elf_to_vector(ELFIO::elfio& elf, const std::string& what = "Failed to serialize ELF")
 {
+  check_elf32_size(elf);
+
   std::vector<char> out;
   vector_ostreambuf sbuf(out);
   std::ostream os(&sbuf);
