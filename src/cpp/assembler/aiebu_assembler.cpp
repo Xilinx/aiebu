@@ -23,7 +23,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cerrno>
 #include <map>
 #include <string>
 #include <limits>
@@ -736,6 +735,9 @@ aiebu_assembler_get_elf_v2(enum aiebu_assembler_buffer_type type,
                          struct pm_ctrlpkt* pm_ctrlpkts,
                          size_t pm_ctrlpkt_size)
 {
+  // Always initialise *elf_buf so callers never see a stale pointer on error.
+  *elf_buf = nullptr;
+
   aiebu::aiebu_assembler::buffer_type assembler_type;
   if (!convert_buffer_type(type, assembler_type)) {
     aiebu::log_error() << "Invalid buffer type\n";
@@ -842,7 +844,9 @@ aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
   if (result > static_cast<int64_t>(std::numeric_limits<int>::max())) {
     aiebu::log_error() << "ELF size (" << result
                        << " bytes) exceeds INT_MAX; use aiebu_assembler_get_elf_v2\n";
-    return -EOVERFLOW;
+    std::free(*elf_buf); // NOLINT(cppcoreguidelines-no-malloc,hicpp-no-malloc,cppcoreguidelines-owning-memory)
+    *elf_buf = nullptr;
+    return -static_cast<int>(aiebu::error::error_code::internal_error);
   }
 
   return static_cast<int>(result);

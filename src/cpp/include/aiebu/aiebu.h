@@ -44,7 +44,7 @@ struct pm_ctrlpkt {
 /*
  * This API takes buffer type, 2 buffers, their sizes and external_buffer_id json
  * it also allocate elf_buf and It fill elf content in it.
- * return, on success return return elf size, else posix error(negative).
+ * return, on success return elf size, else negative aiebu_error_code value.
  * User may pass any combination like
  * 1. type as aiebu_assembler_buffer_type_blob_instr_transaction, buffer1 as instruction buffer
  *    and buffer2 as control_packet: in this case it will package buffers in text and data
@@ -85,10 +85,10 @@ aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
  * Extended variant of aiebu_assembler_get_elf that supports ELF images larger
  * than INT_MAX (2 GB).  Identical parameters and behaviour; the only difference
  * is the return type: int64_t allows returning sizes up to the full 32-bit ELF
- * file-size limit (~4 GB) while still encoding negative POSIX error codes.
+ * file-size limit (~4 GB) while still encoding negative aiebu_error_code values.
  *
  * On success returns the ELF size in bytes (always > 0).
- * On failure returns a negative POSIX error code (e.g. -EINVAL, -ENOMEM).
+ * On failure returns a negative aiebu_error_code value (e.g. -aiebu_invalid_input).
  *
  */
 int64_t
