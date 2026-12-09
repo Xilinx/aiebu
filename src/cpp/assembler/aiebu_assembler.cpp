@@ -721,45 +721,53 @@ convert_buffer_type(enum aiebu_assembler_buffer_type c_type,
   }
 }
 
-int
-aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
-                        const char* buffer1,
-                        size_t buffer1_size,
-                        const char* buffer2,
-                        size_t buffer2_size,
-                        void** elf_buf,
-                        const char* patch_json,
-                        size_t patch_json_size,
-                        const char* libs,
-                        const char* libpaths,
-                        struct pm_ctrlpkt* pm_ctrlpkts,
-                        size_t pm_ctrlpkt_size)
+int64_t
+aiebu_assembler_get_elf_v2(enum aiebu_assembler_buffer_type type,
+                         const char* buffer1,
+                         size_t buffer1_size,
+                         const char* buffer2,
+                         size_t buffer2_size,
+                         void** elf_buf,
+                         const char* patch_json,
+                         size_t patch_json_size,
+                         const char* libs,
+                         const char* libpaths,
+                         struct pm_ctrlpkt* pm_ctrlpkts,
+                         size_t pm_ctrlpkt_size)
 {
+  if (!elf_buf) {
+    aiebu::log_error() << "Invalid elf_buf pointer\n";
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_input);
+  }
+
+  // Always initialise *elf_buf so callers never see a stale pointer on error.
+  *elf_buf = nullptr;
+
   aiebu::aiebu_assembler::buffer_type assembler_type;
   if (!convert_buffer_type(type, assembler_type)) {
     aiebu::log_error() << "Invalid buffer type\n";
-    return -(static_cast<int>(aiebu::error::error_code::invalid_buffer_type));
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_buffer_type);
   }
 
-  int ret = 0;
+  int64_t ret = 0;
   constexpr size_t MAX_ALLOC =
     static_cast<size_t>(std::numeric_limits<std::ptrdiff_t>::max());
   if (buffer1 == nullptr && buffer1_size != 0)
   {
     aiebu::log_error() << "Invalid buffer1 size\n";
-    return -(static_cast<int>(aiebu::error::error_code::invalid_input));
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_input);
   }
 
   if (buffer2 == nullptr && buffer2_size != 0)
   {
     aiebu::log_error() << "Invalid buffer2 size\n";
-    return -(static_cast<int>(aiebu::error::error_code::invalid_input));
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_input);
   }
 
-  if (patch_json == nullptr && patch_json_size !=0)
+  if (patch_json == nullptr && patch_json_size != 0)
   {
     aiebu::log_error() << "Invalid patch json size\n";
-    return -(static_cast<int>(aiebu::error::error_code::invalid_input));
+    return -static_cast<int64_t>(aiebu::error::error_code::invalid_input);
   }
 
   try
@@ -791,23 +799,60 @@ aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
 
     if (velf.size() > MAX_ALLOC)
       throw std::bad_alloc();
-    char* aelf = static_cast<char*>(std::malloc(velf.size()));
+    char* aelf = static_cast<char*>(std::malloc(velf.size())); // NOLINT(cppcoreguidelines-no-malloc,hicpp-no-malloc,cppcoreguidelines-owning-memory)
     if (!aelf)
       throw std::bad_alloc();
 
     std::copy(velf.begin(), velf.end(), aelf);
-    *elf_buf = (void*)aelf;
-    ret =  static_cast<int>(velf.size());
+    *elf_buf = static_cast<void*>(aelf);
+    ret = static_cast<int64_t>(velf.size());
   }
   catch (aiebu::error &ex)
   {
     aiebu::log_error() << ex.what() << "\n";
-    ret = -(ex.get_code());
+    ret = -static_cast<int64_t>(ex.get_code());
   }
   catch (std::exception &ex)
   {
     aiebu::log_error() << ex.what() << "\n";
-    ret = -(static_cast<int>(aiebu::error::error_code::internal_error));
+    ret = -static_cast<int64_t>(aiebu::error::error_code::internal_error);
   }
   return ret;
+}
+
+int
+aiebu_assembler_get_elf(enum aiebu_assembler_buffer_type type,
+                        const char* buffer1,
+                        size_t buffer1_size,
+                        const char* buffer2,
+                        size_t buffer2_size,
+                        void** elf_buf,
+                        const char* patch_json,
+                        size_t patch_json_size,
+                        const char* libs,
+                        const char* libpaths,
+                        struct pm_ctrlpkt* pm_ctrlpkts,
+                        size_t pm_ctrlpkt_size)
+{
+  const int64_t result = aiebu_assembler_get_elf_v2(type,
+                                                   buffer1, buffer1_size,
+                                                   buffer2, buffer2_size,
+                                                   elf_buf,
+                                                   patch_json, patch_json_size,
+                                                   libs, libpaths,
+                                                   pm_ctrlpkts, pm_ctrlpkt_size);
+  // Negative: error code — small magnitude, always fits in int.
+  if (result < 0)
+    return static_cast<int>(result);
+
+  // Positive: ELF size — guard sizes that cannot be represented as int.
+  if (result > static_cast<int64_t>(std::numeric_limits<int>::max())) {
+    aiebu::log_error() << "ELF size (" << result
+                       << " bytes) exceeds INT_MAX; use aiebu_assembler_get_elf_v2\n";
+    std::free(*elf_buf); // NOLINT(cppcoreguidelines-no-malloc,hicpp-no-malloc,cppcoreguidelines-owning-memory)
+    *elf_buf = nullptr;
+    return -static_cast<int>(aiebu::error::error_code::internal_error);
+  }
+
+  return static_cast<int>(result);
 }
