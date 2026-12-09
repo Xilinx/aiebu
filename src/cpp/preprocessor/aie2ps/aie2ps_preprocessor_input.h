@@ -111,6 +111,7 @@ public:
 class asm_config_preprocessor_input : public preprocessor_input
 {
   const file_artifact* m_artifacts = nullptr;
+  std::vector<uint8_t> m_datatypes_json; // raw bytes of DataTypes JSON (extracted from customer_section)
 protected: // NOLINT
   std::map<std::string, std::map<std::string, std::shared_ptr<asm_preprocessor_input>>> m_preprocessor_input;
   global_custom_section_storage m_global_custom_sections;
@@ -122,6 +123,11 @@ public:
   const std::map<std::string, std::vector<uint8_t>>& get_global_custom_sections() const
   {
     return m_global_custom_sections.map();
+  }
+
+  const std::vector<uint8_t>& get_datatypes_json() const
+  {
+    return m_datatypes_json;
   }
 
   void add_instance(const std::string& kernel,
@@ -146,6 +152,34 @@ public:
     }
   }
 
+  // Extract the DataTypes customer_section JSON bytes from the config ptree,
+  // if present.  This entry is special: it is consumed at assemble time and
+  // emitted as a NOTE, not as a raw PROGBITS section.
+  std::vector<uint8_t> parse_datatypes_section(const boost::property_tree::ptree& pt,
+                                                const std::vector<std::string>& paths)
+  {
+    const auto& pt_custom = pt.get_child_optional("custom_section");
+    if (!pt_custom)
+      return {};
+    for (const auto& [unused, section] : pt_custom.get()) {
+      auto section_name = section.get<std::string>("section_name");
+      if (section_name == "DataTypes") {
+        auto section_path = section.get<std::string>("path");
+        try {
+          if (!m_artifacts)
+            throw error(error::error_code::invalid_input, "artifacts is null");
+          std::vector<char> raw = m_artifacts->get(section_path, paths);
+          return {raw.begin(), raw.end()};
+        } catch (const std::exception& e) {
+          throw error(error::error_code::invalid_input,
+                      "DataTypes customer_section: error reading \"" + section_path +
+                      "\": " + e.what());
+        }
+      }
+    }
+    return {};
+  }
+
   void parse_config_json(std::istream& patch_json,
                          const std::vector<std::string>& flags,
                          const std::vector<std::string>& paths)
@@ -153,8 +187,13 @@ public:
     boost::property_tree::ptree pt;
     boost::property_tree::read_json(patch_json, pt);
 
-    // Parse global-level custom_section
-    m_global_custom_sections.assign(parse_custom_sections(pt, paths, m_artifacts));
+    // Extract DataTypes customer_section before the opaque custom_sections parse.
+    m_datatypes_json = parse_datatypes_section(pt, paths);
+
+    // Parse global-level custom_section (DataTypes excluded from the map below)
+    auto raw_custom = parse_custom_sections(pt, paths, m_artifacts);
+    raw_custom.erase("DataTypes");
+    m_global_custom_sections.assign(std::move(raw_custom));
 
     const auto& pt_xrt_kernel_instance = pt.get_child_optional("xrt-kernels");
     if (!pt_xrt_kernel_instance) {

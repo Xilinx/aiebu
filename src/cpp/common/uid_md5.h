@@ -29,6 +29,11 @@ public:
     hasher.process_bytes(data.data(), data.size());
   }
 
+  void update(const std::vector<char>& data)
+  {
+    hasher.process_bytes(data.data(), data.size());
+  }
+
   const std::vector<char>& calculate()
   {
     // Creating local copy of context, so calculate() return same md5sum on every call.

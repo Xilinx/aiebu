@@ -1,0 +1,41 @@
+{
+  "custom_section": [
+    {
+      "section_name": "DataTypes",
+      "path": "datatypes.json"
+    }
+  ],
+  "xrt-kernels": [
+    {
+      "name": "DPU",
+      "arguments": [
+        {
+          "name": "arg0",
+          "type": "char *",
+          "offset": "0x00"
+        },
+        {
+          "name": "arg1",
+          "type": "char *",
+          "offset": "0x08"
+        },
+        {
+          "name": "arg2",
+          "type": "char *",
+          "offset": "0x10"
+        },
+        {
+          "name": "arg3",
+          "type": "char *",
+          "offset": "0x18"
+        }
+      ],
+      "instance": [
+        {
+          "id": "dpu",
+          "ctrl_code_file": "ctrlcode.asm"
+        }
+      ]
+    }
+  ]
+}

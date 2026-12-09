@@ -6,6 +6,7 @@
 
 #include "aiebu/aiebu_elf_constants.h"
 #include "aiebu/detail/span.h"
+#include "aiebu/aie_datatype.h"
 
 #include <array>
 #include <cstdint>
@@ -171,6 +172,12 @@ public:
 
   uint32_t
   get_partition_size() const;
+
+  // Returns the AMD AIE datatype enum values recorded in the
+  // .note.xrt.datatypes section, sorted in ascending order.
+  // Returns an empty vector when the section is absent (ELF has no datatype info).
+  std::vector<aie_datatype>
+  get_datatypes() const;
 
   ////////////////////////////////////////////////////////////////
   // Kernel metadata
