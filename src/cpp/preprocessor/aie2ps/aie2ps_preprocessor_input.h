@@ -111,10 +111,10 @@ public:
 class asm_config_preprocessor_input : public preprocessor_input
 {
   const file_artifact* m_artifacts = nullptr;
+  std::vector<uint8_t> m_datatypes_json; // raw bytes of DataTypes JSON (extracted from customer_section)
 protected: // NOLINT
   std::map<std::string, std::map<std::string, std::shared_ptr<asm_preprocessor_input>>> m_preprocessor_input;
   global_custom_section_storage m_global_custom_sections;
-  std::vector<uint8_t> m_datatypes_json; // raw bytes of DataTypes JSON (extracted from customer_section)
 
 public:
   const std::map<std::string, std::map<std::string, std::shared_ptr<asm_preprocessor_input>>>&

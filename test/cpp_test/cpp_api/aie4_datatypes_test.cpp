@@ -8,6 +8,7 @@
 //    ELF contains a .note.xrt.datatypes NOTE with the correct deduped AMD AIE enum values.
 // 2. When no DataTypes section is present, get_datatypes() returns an empty vector.
 // 3. An unknown datatype string in datatypes.json throws aiebu::error.
+// 4. A model entry with no "datatypes"/"datatype" key (e.g. a typo) throws aiebu::error.
 //
 // Usage:
 //   aie4_datatypes_cpp <testcase_path>
@@ -151,6 +152,43 @@ static bool run_test(const std::string& testcase_path)
           config_json_bad, resolver, {"disabledump"});
       (void)as.get_elf();
       std::cerr << "  FAIL: expected aiebu::error for unknown datatype, got none\n";
+      all_ok = false;
+    } catch (const aiebu::error& ex) {
+      std::cout << "  PASS: got expected error: " << ex.what() << "\n";
+    } catch (const std::exception& ex) {
+      std::cerr << "  FAIL: got unexpected exception type: " << ex.what() << "\n";
+      all_ok = false;
+    }
+  }
+
+  // --- Test 4: Model entry with typo'd key → throws aiebu::error ---
+  {
+    std::cout << "[TEST 4] Model entry with no datatype key (typo) throws aiebu::error\n";
+    // "datatyp" is a typo — neither "datatypes" nor "datatype" is present
+    const std::string typo_dt_json = R"({"version":1,"models":[{"id":1,"datatyp":"INT4"}]})";
+    std::vector<char> typo_dt(typo_dt_json.begin(), typo_dt_json.end());
+
+    const std::string config_with_dt = R"({
+  "custom_section": [{"section_name": "DataTypes", "path": "typo_dt.json"}],
+  "xrt-kernels": [{
+    "name": "DPU",
+    "arguments": [{"name": "arg0", "type": "char *", "offset": "0x00"}],
+    "instance": [{"id": "dpu", "ctrl_code_file": "ctrlcode.asm"}]
+  }]
+})";
+    std::vector<char> config_json_typo(config_with_dt.begin(), config_with_dt.end());
+    std::vector<char> ctrlcode = read_file(testcase_path + "/ctrlcode.asm");
+
+    aiebu::file_artifact resolver;
+    resolver.add_vfile("ctrlcode.asm", ctrlcode);
+    resolver.add_vfile("typo_dt.json", typo_dt);
+
+    try {
+      auto as = aiebu::aiebu_assembler(
+          aiebu::aiebu_assembler::buffer_type::aie2ps_config,
+          config_json_typo, resolver, {"disabledump"});
+      (void)as.get_elf();
+      std::cerr << "  FAIL: expected aiebu::error for missing datatype key, got none\n";
       all_ok = false;
     } catch (const aiebu::error& ex) {
       std::cout << "  PASS: got expected error: " << ex.what() << "\n";

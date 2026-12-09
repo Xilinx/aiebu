@@ -95,7 +95,8 @@ inline const std::unordered_map<std::string, aie_datatype>& datatype_name_to_enu
 // Each model entry may carry multiple datatypes (e.g. IFM in INT4, weights in FP8).
 // All values across all entries are deduplicated and sorted into one flat array in the NOTE.
 // Returns an empty vector if the models array is absent or empty.
-// Throws aiebu::error on unknown datatype string or malformed JSON.
+// Throws aiebu::error on unknown datatype string, malformed JSON, or a model entry
+// that carries neither "datatypes" nor "datatype".
 inline std::vector<char>
 build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
 {
@@ -129,7 +130,7 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
     auto it = dt_map.find(dt_str);
     if (it == dt_map.end())
       throw error(error::error_code::invalid_input,
-                  "DataTypes: unknown datatype \"" + dt_str + "\"");
+                  "DataTypes: unknown datatype \"" + raw_str + "\"");
     unique_datatypes.insert(it->second);
   };
 
@@ -142,9 +143,13 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
     const auto& dts_opt  = model.get_child_optional("datatypes");
     const auto& dt_s_opt = model.get_child_optional("datatype");
 
-    // Model entry with no datatype info — skip it (may be a metadata-only entry).
-    if (!dts_opt && !dt_s_opt)
-      continue;
+    // Every model entry in the datatype json must carry either one
+    // of these two "datatypes" or "datatype" entries, else reject it.
+    if (!dts_opt && !dt_s_opt) {
+      throw error(error::error_code::invalid_input,
+                  "DataTypes: model entry has neither \"datatypes\" (array) nor "
+                  "\"datatype\" (string) key");
+    }
 
     // Reject a model entry that carries both keys.
     if (dts_opt && dt_s_opt) {
