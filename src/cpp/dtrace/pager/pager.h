@@ -52,7 +52,7 @@ public:
 class pager
 {
 public:
-    pager(bool restricted_order = false);
+    pager();
     std::vector<uint32_t> m_primary_buffer;
     std::unordered_map<uint32_t, std::unordered_map<uint32_t, uint32_t>> m_primary_action_location_mapping;
     std::vector<uint32_t> paging(const std::unordered_map<uint32_t, std::vector<uint32_t>>& buffers,
@@ -62,11 +62,10 @@ public:
 private:
     uint32_t m_page_size;
     uint32_t m_page_index;
-    bool m_probe_in_order;
     uint32_t m_probes_in_page;
     bool m_has_tracepoint;
     void reset_state();
-    bool expand_page(std::vector<uint32_t>& buffer, uint32_t size, bool force = false);
+    bool expand_page(std::vector<uint32_t>& buffer, uint32_t size);
     void clear_last_page_flag(std::vector<uint32_t>& buffer);
     void update_page_header(std::vector<uint32_t>& buffer);
     void add_page_header(std::vector<uint32_t>& buffer);

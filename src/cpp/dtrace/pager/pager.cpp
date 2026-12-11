@@ -11,13 +11,12 @@ namespace dtrace::pager
 
 //-------------------------Pager Constructor-------------------------//
 /**
- * pager() - Constructor with restricted order.
+ * pager() - Constructor.
  */
 pager::
-pager(bool restricted_order)
+pager()
     : m_page_size(dtrace::dtrace_ctrl::trace_page_size >> 2)
     , m_page_index(0)
-    , m_probe_in_order(restricted_order)
     , m_probes_in_page(0)
     , m_has_tracepoint(false)
 {
@@ -147,7 +146,7 @@ paging(const std::unordered_map<uint32_t, std::vector<uint32_t>>& buffers,
  */
 bool
 pager::
-expand_page(std::vector<uint32_t>& buffer, uint32_t size, bool force)
+expand_page(std::vector<uint32_t>& buffer, uint32_t size)
 {
     // Error out if single probe exceeds page size
     if (size > (m_page_size - pager_ctrl::page_header_size))
@@ -157,7 +156,7 @@ expand_page(std::vector<uint32_t>& buffer, uint32_t size, bool force)
             "Probe cannot span multiple pages.");
 
     uint32_t space = (m_page_index + 1) * m_page_size - static_cast<uint32_t>(buffer.size());
-    if (size <= space && !force)
+    if (size <= space)
         return false;
 
     // Error out if control block contains tracepoint probes and exceeds page size
@@ -377,22 +376,10 @@ get_probe(const std::vector<uint32_t>& source, uint32_t uC_index,
     for (uint32_t i = 0; i < static_cast<uint32_t>(source.size()); ++i)
         m_primary_action_location_mapping[uC_index][i] = i;
 
-    uint64_t jprobe_location = 0;
     // update the jprobe link and count the number of jprobes in the page
     uint32_t location = dtrace::probe::probe_type::jprobe;
     for (const auto link : jprobe_link)
     {
-        const uint32_t probe = source[link + 1];
-
-        // Jprobes must be in increasing control code (page, offset) order.
-        const uint64_t next = (static_cast<uint64_t>(probe & pager_ctrl::mask_probe_ctrl) << 16) |
-            (probe >> dtrace::dtrace_ctrl::second_byte_shift);
-        if (next < jprobe_location)
-            DTRACE_ERROR("DTRACE_PAGER_JPROBE_NOT_IN_INCREASING_ORDER",
-                "uC " << uC_index << ": jprobe at page " << (next >> 16) << " offset "
-                << (next & 0xFFFF) << " is not in increasing line order.");
-        jprobe_location = next;
-
         m_primary_buffer[location] =
             (link << dtrace::dtrace_ctrl::second_byte_shift) |
             (m_primary_buffer[location] & pager_ctrl::mask_probe_ctrl);
@@ -437,12 +424,10 @@ get_jprobe_probe(const std::vector<uint32_t>& source, std::vector<uint32_t>& des
         destination[m_page_index * m_page_size + dtrace::probe::probe_type::jprobe] >> 
         dtrace::dtrace_ctrl::second_byte_shift;
     uint32_t destination_location = m_page_index * m_page_size + dtrace::probe::probe_type::jprobe;
-    uint32_t destination_control_code_page_index = pager_ctrl::mask_probe_ctrl;
     while (link != dtrace::probe::probe_ctrl::link_end)
     {
         destination_location = link;
         link = destination[link] >> dtrace::dtrace_ctrl::second_byte_shift;
-        destination_control_code_page_index = destination[link + 1] & pager_ctrl::mask_probe_ctrl;
     }
 
     uint64_t jprobe_location = 0;
@@ -461,10 +446,7 @@ get_jprobe_probe(const std::vector<uint32_t>& source, std::vector<uint32_t>& des
 
         // Get the action size for the probe.
         uint32_t action_size = get_action_size(source, source_probe_offset + 3);
-        bool forcePaging = (!m_probe_in_order) && 
-            (destination_control_code_page_index != pager_ctrl::mask_probe_ctrl) && 
-            (destination_control_code_page_index != (probe & pager_ctrl::mask_probe_ctrl));
-        if (expand_page(destination, action_size + 3, forcePaging))
+        if (expand_page(destination, action_size + 3))
             destination_location = m_page_index * m_page_size + dtrace::probe::probe_type::jprobe;
         
         destination[destination_location] = 
