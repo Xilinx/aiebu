@@ -439,8 +439,7 @@ get_jprobe_probe(const std::vector<uint32_t>& source, std::vector<uint32_t>& des
         const uint64_t next = (static_cast<uint64_t>(probe & pager_ctrl::mask_probe_ctrl) << 16) |
             (probe >> dtrace::dtrace_ctrl::second_byte_shift);
         if (next < jprobe_location)
-            DTRACE_ERROR("DTRACE_PAGER_JPROBE_NOT_IN_INCREASING_ORDER",
-                "uC " << uC_index << ": jprobe at page " << (next >> 16) << " offset "
+            DTRACE_WARNING("uC " << uC_index << ": jprobe at page " << (next >> 16) << " offset "
                 << (next & 0xFFFF) << " is not in increasing line order.");
         jprobe_location = next;
 
