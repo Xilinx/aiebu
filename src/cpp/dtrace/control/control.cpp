@@ -38,8 +38,7 @@ dtrace_log_level g_current_log_level = dtrace_log_level::dtrace_error;  // NOLIN
  */
 control::
 control(const std::string& script_file, const dtrace::debug_map_t& debug_map)
-    : m_pager(true)
-    , m_parser(debug_map)
+    : m_parser(debug_map)
     , m_output_format(dtrace::get_output_format())
     , m_num_uCs(0)
     , m_mem_action_present(false)
