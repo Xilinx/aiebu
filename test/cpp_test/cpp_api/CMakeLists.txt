@@ -46,6 +46,28 @@ if (NOT WIN32)
   target_link_libraries(${ASM_PARSER_LIFETIME_TESTNAME} PRIVATE pthread)
 endif()
 
+set(VECTOR_OSTREAMBUF_TESTNAME "vector_ostreambuf_cpp")
+add_executable(${VECTOR_OSTREAMBUF_TESTNAME} vector_ostreambuf_test.cpp)
+target_link_libraries(${VECTOR_OSTREAMBUF_TESTNAME} PRIVATE aiebu_static)
+target_include_directories(${VECTOR_OSTREAMBUF_TESTNAME} PRIVATE
+  ${AIEBU_SOURCE_DIR}/src/cpp
+  ${AIEBU_SOURCE_DIR}/src/cpp/include
+  ${AIEBU_ELFIO_SRC_DIR})
+if (NOT WIN32)
+  target_link_libraries(${VECTOR_OSTREAMBUF_TESTNAME} PRIVATE pthread)
+endif()
+
+set(ELF_SIZE_CHECK_TESTNAME "elf_size_check_cpp")
+add_executable(${ELF_SIZE_CHECK_TESTNAME} elf_size_check_test.cpp)
+target_link_libraries(${ELF_SIZE_CHECK_TESTNAME} PRIVATE aiebu_static)
+target_include_directories(${ELF_SIZE_CHECK_TESTNAME} PRIVATE
+  ${AIEBU_SOURCE_DIR}/src/cpp
+  ${AIEBU_SOURCE_DIR}/src/cpp/include
+  ${AIEBU_ELFIO_SRC_DIR})
+if (NOT WIN32)
+  target_link_libraries(${ELF_SIZE_CHECK_TESTNAME} PRIVATE pthread)
+endif()
+
 set(AIE_COREDUMP_TESTNAME "aie_coredump_cpp")
 add_executable(${AIE_COREDUMP_TESTNAME} aie_coredump_test.cpp)
 target_link_libraries(${AIE_COREDUMP_TESTNAME} PRIVATE aiebu_static)
@@ -185,6 +207,16 @@ add_test(NAME "asm_parser_lifetime"
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 set_tests_properties("asm_parser_lifetime" PROPERTIES LABELS memcheck)
+
+# vector_ostreambuf / save_elf_to_vector: the in-memory sink ELFIO saves into.
+add_test(NAME "vector_ostreambuf"
+  COMMAND ${VECTOR_OSTREAMBUF_TESTNAME}
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+# ELF32 4GB guards: check_elf32_size / check_elf32_section_growth.
+add_test(NAME "elf_size_check"
+  COMMAND ${ELF_SIZE_CHECK_TESTNAME}
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 # AIE Coredump ELF generation tests.
 add_test(NAME "aie_coredump_elf_generation"

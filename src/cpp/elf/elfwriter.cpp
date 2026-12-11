@@ -2,13 +2,36 @@
 // Copyright (C) 2024-2025, Advanced Micro Devices, Inc. All rights reserved.
 
 #include "elfwriter.h"
+#include "elf_compression.h"
 #include "logger.h"
 #include "aiebu/aiebu_error.h"
+#include "common/elf_size_check.h"
+#include "common/vector_ostreambuf.h"
 
-#include <sstream>
-#include <cstring>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace aiebu {
+
+namespace {
+
+// Call before ELFIO::symbol_section_accessor::add_symbol().  One symbol grows
+// two sections: the string table by the name and its terminator, the symbol
+// table by one entry.  The first symbol also creates the leading empty string
+// and the null symbol, so allow for one extra of each.
+void
+check_symbol_growth(const ELFIO::elfio& elf, const ELFIO::section& strtab,
+                    const ELFIO::section& symtab, const std::string& name)
+{
+  check_elf32_section_growth(elf, strtab, uint64_t(name.size()) + 2);
+  check_elf32_section_growth(elf, symtab, 2 * uint64_t(symtab.get_entry_size()));
+}
+
+}
 
 ELFIO::section*
 elf_writer::
@@ -56,8 +79,15 @@ add_section(const elf_section& data)
   sec->set_addr_align(data.get_align());
   const std::vector<uint8_t>& buf = data.get_buffer();
 
+  // ELF32 section sizes are 32-bit: fail loudly rather than truncate the data.
+  if (m_elfio.get_class() == ELFIO::ELFCLASS32
+      && buf.size() > elf32_size_limit)
+    throw error(error::error_code::invalid_asm,
+                "Section '" + data.get_name() + "' is " + std::to_string(buf.size())
+                + " bytes, which exceeds the 4GB ELF32 section size limit");
+
   if (!buf.empty())
-    sec->set_data(reinterpret_cast<const char*>(buf.data()), static_cast<ELFIO::Elf_Word>(buf.size()));
+    sec->set_data(reinterpret_cast<const char*>(buf.data()), static_cast<ELFIO::Elf_Xword>(buf.size()));
   sec->set_info( data.get_info() );
   if (!data.get_link().empty())
   {
@@ -111,6 +141,7 @@ add_dynsym_section(ELFIO::string_section_accessor* stra, std::vector<symbol>& sy
     if (it == hash.end())
     {
       const ELFIO::section* sec = lookup_section(sym.get_section_name()+ index_string);
+      check_symbol_growth(m_elfio, *dstr_sec, *dsym_sec, sym.get_name());
       auto index = syma.add_symbol(*stra, sym.get_name().c_str(), 0,
                                    sym.get_size(), ELFIO::STB_GLOBAL, ELFIO::STT_OBJECT,
                                    0, sec->get_index());
@@ -127,6 +158,10 @@ void
 elf_writer::
 add_reldyn_section(std::vector<symbol>& syms)
 {
+  // One relocation entry is appended per symbol: validate the whole batch first.
+  check_elf32_section_growth(m_elfio, *rel_sec,
+                             uint64_t(syms.size()) * rel_sec->get_entry_size());
+
   // Create relocation table writer
   ELFIO::relocation_section_accessor rela( m_elfio, rel_sec );
   for (auto & sym : syms) {
@@ -138,6 +173,9 @@ void
 elf_writer::
 add_dynamic_section()
 {
+  // Two entries are appended below.
+  check_elf32_section_growth(m_elfio, *dynamic_sec, 2 * uint64_t(dynamic_sec->get_entry_size()));
+
   ELFIO::dynamic_section_accessor dyn(m_elfio, dynamic_sec);
   dyn.add_entry(ELFIO::DT_RELA, rel_sec->get_index());
   dyn.add_entry(ELFIO::DT_RELASZ, rel_sec->get_size());
@@ -151,6 +189,12 @@ add_note(ELFIO::Elf_Word type, const std::string& name, const std::vector<char>&
   note_sec->set_type( ELFIO::SHT_NOTE );
   note_sec->set_addr_align( 1 );
 
+  // A note is namesz, descsz, type and the "XRT\0" owner (one word each), then
+  // the descriptor padded to a word.  Validate here: descsz is narrowed to 32
+  // bits by the cast below.
+  constexpr uint64_t note_word = sizeof(ELFIO::Elf_Word);
+  check_elf32_section_growth(m_elfio, *note_sec, 4 * note_word + dec.size() + note_word);
+
   ELFIO::note_section_accessor note_writer( m_elfio, note_sec );
   note_writer.add_note( type, "XRT", dec.data(), static_cast<ELFIO::Elf_Word>(dec.size()) );
 }
@@ -161,13 +205,14 @@ finalize()
 {
   add_note(NT_XRT_UID, ".note.xrt.UID", m_uid.calculate());
   log_info() << "UID:" << m_uid.str() << "\n";
-  std::ostringstream oss;
-  m_elfio.save( oss );
-  const std::string bytes = oss.str();
-  std::vector<char> out(bytes.size());
-  if (!bytes.empty())
-    std::memcpy(out.data(), bytes.data(), bytes.size());
-  return m_compressor->compress(std::move(out));
+
+  // save_elf_to_vector() rejects an image that does not fit in ELF32 (see
+  // check_elf32_size()).  That has to happen after the last section has been
+  // added (UID note above) and before compression: the compressor re-reads the
+  // serialised ELF, so it needs valid 32-bit offsets even if the compressed
+  // result would be small.  The compressor serialises the image it rebuilds
+  // through the same function, so its output is checked as well.
+  return m_compressor->compress(save_elf_to_vector(m_elfio));
 }
 
 std::vector<uint32_t>
@@ -251,6 +296,7 @@ ELFIO::Elf_Word
 elf_writer::
 add_symtab(const std::string& name)
 {
+  check_symbol_growth(m_elfio, *str_sec, *sym_sec, name);
   ELFIO::string_section_accessor stra(str_sec);
   // Create symbol table writer
   ELFIO::symbol_section_accessor syma( m_elfio, sym_sec );
@@ -263,6 +309,7 @@ ELFIO::Elf_Word
 elf_writer::
 add_symtab_section(const std::string& name, ELFIO::Elf_Word index)
 {
+  check_symbol_growth(m_elfio, *str_sec, *sym_sec, name);
   ELFIO::string_section_accessor stra(str_sec);
   // Create symbol table writer
   ELFIO::symbol_section_accessor syma( m_elfio, sym_sec );
@@ -351,6 +398,8 @@ add_group(const std::string& name, const std::vector<uint32_t>& member, ELFIO::E
   sec->set_info(info_index);
   sec->set_entry_size(4);
 
+  // The size is narrowed to 32 bits by the cast below: validate it first.
+  check_elf32_section_growth(m_elfio, *sec, uint64_t(member.size()) * sizeof(uint32_t));
   if(member.size())
     sec->set_data(reinterpret_cast<const char*>(member.data()), static_cast<ELFIO::Elf_Word>(member.size()*4));
 
