@@ -51,8 +51,9 @@ section_pattern(elf::buf_type t)
   return section_name_patterns[static_cast<uint32_t>(t)];
 }
 
-// Generates the same key string as xrt_core::elf_patcher::generate_key_string
-// so xrt::elf_impl can look up patch points without change.
+// TRANSITIONAL (removed with m_patch_points; see elf.h).  Generates the same
+// key string as xrt_core::elf_patcher::generate_key_string, so older XRT can
+// look up patch points without change.
 static std::string
 make_key(const std::string& arg_name, elf::buf_type t)
 {
@@ -318,8 +319,10 @@ public:
   // into ELFIO-owned memory — valid for the lifetime of m_elfio.
   std::map<std::string, aiebu::detail::span<const std::byte>> m_custom_section_map;
 
-  // Patch points grouped by ctrl-code-id then by key-string.
-  // key-string = arg_name + to_string(buf_type), matching xrt_core::elf_patcher convention.
+  // TRANSITIONAL (see elf.h for what is removed with it): patch points for older
+  // XRT that patches for itself, grouped by ctrl-code-id then by key-string.
+  // key-string = arg_name + to_string(buf_type), matching xrt_core::elf_patcher
+  // convention.  Newer XRT does not read it and frees it with clear_patch_points().
   std::map<uint32_t, std::map<std::string, std::vector<elf::patch_point>>>
     m_patch_points;
 
@@ -1087,7 +1090,8 @@ public:
     }
   }
 
-  // Walk .rela.dyn relocations and build m_patch_points for each argument symbol.
+  // Walk .rela.dyn relocations and build the relocation table (and the
+  // transitional m_patch_points) for each argument symbol.
   // Also extracts m_ctrl_scratch_pad_mem_size and m_ctrlpkt_pm_dynsyms as side-effects.
   void
   init_patchers()
@@ -1200,6 +1204,7 @@ public:
       uint32_t mask = (schema == elf::patch_schema::scalar_32bit)
         ? static_cast<uint32_t>(sym->st_size) : 0;
 
+      // TRANSITIONAL: the next two lines build m_patch_points and go with it.
       elf::patch_point pp{argnm, schema, btype, offset, add_end_addr, mask};
       m_patch_points[grp_idx][make_key(argnm, btype)].push_back(std::move(pp));
       m_patch_table.add(grp_idx, btype, {}, argnm, schema, {offset, add_end_addr, mask});
@@ -1481,7 +1486,8 @@ public:
     }
   }
 
-  // Walk .rela.dyn and build m_patch_points.  Absolute offsets are computed
+  // Walk .rela.dyn and build the relocation table (and the transitional
+  // m_patch_points).  Absolute offsets are computed
   // differently depending on whether the relocation targets a .pad section,
   // a .ctrlpkt section, or a .ctrltext (ctrlcode) section:
   //   pad:     sum of preceding column sizes + pad_offsets[grp][col] + r_offset
@@ -1586,7 +1592,8 @@ public:
       }
 
       auto [schema, add_end_addr] = decode_addend(rtype, rela->r_addend, abi_ver);
-      // The transitional patch-point key carries the section id appended to the
+      // TRANSITIONAL: the two m_patch_points lines and key_name go when it does.
+      // Its key is the flat legacy string, the section id appended to the
       // argument name; the permanent table keeps them apart.
       auto key_name = argnm + section_id;
       elf::patch_point pp{key_name, schema, btype, abs_offset, add_end_addr, 0};
@@ -1954,9 +1961,9 @@ elf::patch_table() const { return m_reader->m_patch_table; }
 void
 elf::clear_patch_points()
 {
-  // Free the patch-point map once XRT has translated it into m_arg2patcher.
-  // This eliminates the steady-state memory duplication between m_patch_points
-  // and m_arg2patcher that would otherwise persist for the ELF's lifetime.
+  // Free the transitional patch-point map.  Older XRT calls this after copying
+  // it into its own tables, so the two copies do not both live as long as the
+  // ELF; newer XRT calls it only to free a map it does not use.
   m_reader->m_patch_points.clear();
 }
 

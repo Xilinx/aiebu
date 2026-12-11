@@ -60,10 +60,10 @@ public:
   };
 
   ////////////////////////////////////////////////////////////////
-  // Patch-point types
+  // Relocation types
   //
-  // Transitional: used by xrt::elf_impl while patching still
-  // lives in XRT.  Will be removed when patching moves to AIEBU.
+  // Permanent: aiebu::patch_context and its relocation table use these.
+  // (patch_point, below, is the transitional one.)
   ////////////////////////////////////////////////////////////////
 
   // Identifies which ELF section a relocation targets.
@@ -97,7 +97,7 @@ public:
   };
 
   // One relocation entry expressed in AIEBU-owned types.
-  // Transitional — will be removed when patching moves to AIEBU.
+  // TRANSITIONAL: see "Transitional API" below for what is removed with it.
   struct patch_point {
     std::string  arg_name;
     patch_schema schema;
@@ -317,19 +317,39 @@ public:
   void   copy_dump_buf(uint32_t ctrl_code_id, aiebu::detail::span<std::byte> dest) const;
 
   ////////////////////////////////////////////////////////////////
-  // Patch-point access (transitional — see Phase 2 of spec)
+  // Transitional API: for XRT versions that still patch for themselves
+  //
+  // XRT before its move to aiebu::patch_context read the patch points below to
+  // build its own patching tables.  Newer XRT patches through patch_context and
+  // never calls these, so they exist only to keep older XRT working against this
+  // AIEBU.  Remove all of the following together once no supported XRT calls
+  // them (Step 2.1d of docs/design/elf-aiebu-migration.md in the XRT repository):
+  //
+  //   - elf::patch_point                      (this header)
+  //   - elf::get_patch_points()               (below)
+  //   - elf::clear_patch_points()             (below)
+  //   - elf_reader::m_patch_points            (elf_reader.cpp)
+  //   - make_key(), which only builds m_patch_points keys    (elf_reader.cpp)
+  //   - the m_patch_points lines and key_name in both init_patchers()
+  //   - tests: test_patch_points() and test_clear_patch_points() in
+  //     elf_reader_test.cpp, and the get_patch_points() reference used by
+  //     test_patch_context() there, which must then be rewritten against
+  //     patch_context alone
+  //
+  // Not transitional, and kept: elf::buf_type, elf::patch_schema, patch_context
+  // and its relocation table (m_patch_table).
   ////////////////////////////////////////////////////////////////
 
   // Returns all patch points grouped by ctrl-code-id.
   // The key string encodes arg_name + buf_type (see elf_patcher::generate_key_string).
   // Returned by const reference — no copy; valid until clear_patch_points() is called.
-  // Transitional: will be removed when patching moves to AIEBU.
   const std::map<uint32_t, std::map<std::string, std::vector<patch_point>>>&
   get_patch_points() const;
 
-  // Release the patch-point map after the single XRT consumer (create_arg2patcher)
-  // has translated it into m_arg2patcher.  Calling get_patch_points() after this
-  // returns an empty map.
+  // Release the patch-point map.  Older XRT calls this once it has copied the
+  // patch points into its own tables; newer XRT calls it only to free the map,
+  // which it does not use.  Calling get_patch_points() after this returns an
+  // empty map.
   void
   clear_patch_points();
 
