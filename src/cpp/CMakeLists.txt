@@ -87,6 +87,11 @@ target_compile_definitions(aiebu_library_objects
   -DAIEBU_EXPORTS
   )
 
+# The relocation table behind aiebu::patch_context is only built when asked for.
+if (AIEBU_PATCH_CONTEXT)
+  target_compile_definitions(aiebu_library_objects PRIVATE AIEBU_PATCH_CONTEXT)
+endif()
+
 if (AIEBU_NATIVE_BUILD)
   target_compile_definitions(aiebu_library_objects
     PRIVATE

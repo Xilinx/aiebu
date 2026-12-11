@@ -51,6 +51,7 @@ section_pattern(elf::buf_type t)
   return section_name_patterns[static_cast<uint32_t>(t)];
 }
 
+#ifndef AIEBU_PATCH_CONTEXT
 // TRANSITIONAL (removed with m_patch_points; see elf.h).  Generates the same
 // key string as xrt_core::elf_patcher::generate_key_string, so older XRT can
 // look up patch points without change.
@@ -59,6 +60,7 @@ make_key(const std::string& arg_name, elf::buf_type t)
 {
   return arg_name + std::to_string(static_cast<uint32_t>(t));
 }
+#endif
 
 // Strip trailing ".<integer>" group-id suffix from a ctrlpkt section name,
 // mirroring xrt_core::elf_patcher::get_symbol_name_from_section_name.
@@ -322,13 +324,49 @@ public:
   // TRANSITIONAL (see elf.h for what is removed with it): patch points for older
   // XRT that patches for itself, grouped by ctrl-code-id then by key-string.
   // key-string = arg_name + to_string(buf_type), matching xrt_core::elf_patcher
-  // convention.  Newer XRT does not read it and frees it with clear_patch_points().
+  // convention.  Only filled when AIEBU is configured without
+  // AIEBU_PATCH_CONTEXT; with it, patching uses m_patch_table instead and this
+  // stays empty (see CMakeLists.txt).
   std::map<uint32_t, std::map<std::string, std::vector<elf::patch_point>>>
     m_patch_points;
 
-  // Permanent relocation table consumed by aiebu::patch_context.  Built from
-  // the same relocations as m_patch_points but never released.
+  // Permanent relocation table consumed by aiebu::patch_context.  Only filled
+  // when AIEBU is configured with AIEBU_PATCH_CONTEXT; otherwise it stays empty
+  // and costs nothing.  Exactly one of this and m_patch_points is built.
   detail::patch_table m_patch_table;
+
+  // TRANSITIONAL: record one relocation site in m_patch_points, if it is being
+  // built.  Its key is the flat legacy string, the section id appended to the
+  // argument name; m_patch_table keeps the two apart.
+  void
+  add_to_patch_points([[maybe_unused]] uint32_t grp_idx,
+                      [[maybe_unused]] elf::buf_type type,
+                      [[maybe_unused]] std::string_view section_id,
+                      [[maybe_unused]] std::string_view name,
+                      [[maybe_unused]] elf::patch_schema schema,
+                      [[maybe_unused]] const detail::patch_site& site)
+  {
+#ifndef AIEBU_PATCH_CONTEXT
+    std::string key_name{name};
+    key_name += section_id;
+    elf::patch_point pp{key_name, schema, type, site.offset, site.base_bo_offset, site.mask};
+    m_patch_points[grp_idx][make_key(key_name, type)].push_back(std::move(pp));
+#endif
+  }
+
+  // Record one relocation site in m_patch_table, if the table is being built.
+  void
+  add_to_patch_table([[maybe_unused]] uint32_t grp_idx,
+                     [[maybe_unused]] elf::buf_type type,
+                     [[maybe_unused]] std::string_view section_id,
+                     [[maybe_unused]] std::string_view name,
+                     [[maybe_unused]] elf::patch_schema schema,
+                     [[maybe_unused]] const detail::patch_site& site)
+  {
+#ifdef AIEBU_PATCH_CONTEXT
+    m_patch_table.add(grp_idx, type, section_id, name, schema, site);
+#endif
+  }
 
   // rela->r_addend encoding for ABI version 1:
   //   bits [0:3]  = patching schema
@@ -1090,8 +1128,9 @@ public:
     }
   }
 
-  // Walk .rela.dyn relocations and build the relocation table (and the
-  // transitional m_patch_points) for each argument symbol.
+  // Walk .rela.dyn relocations and record each argument symbol's relocation:
+  // in the table behind patch_context, or in the transitional m_patch_points
+  // when AIEBU_PATCH_CONTEXT is off.
   // Also extracts m_ctrl_scratch_pad_mem_size and m_ctrlpkt_pm_dynsyms as side-effects.
   void
   init_patchers()
@@ -1204,10 +1243,9 @@ public:
       uint32_t mask = (schema == elf::patch_schema::scalar_32bit)
         ? static_cast<uint32_t>(sym->st_size) : 0;
 
-      // TRANSITIONAL: the next two lines build m_patch_points and go with it.
-      elf::patch_point pp{argnm, schema, btype, offset, add_end_addr, mask};
-      m_patch_points[grp_idx][make_key(argnm, btype)].push_back(std::move(pp));
-      m_patch_table.add(grp_idx, btype, {}, argnm, schema, {offset, add_end_addr, mask});
+      const detail::patch_site site{offset, add_end_addr, mask};
+      add_to_patch_points(grp_idx, btype, {}, argnm, schema, site);  // TRANSITIONAL
+      add_to_patch_table(grp_idx, btype, {}, argnm, schema, site);
     }
   }
 
@@ -1486,8 +1524,9 @@ public:
     }
   }
 
-  // Walk .rela.dyn and build the relocation table (and the transitional
-  // m_patch_points).  Absolute offsets are computed
+  // Walk .rela.dyn and record each relocation: in the table behind
+  // patch_context, or in the transitional m_patch_points when
+  // AIEBU_PATCH_CONTEXT is off.  Absolute offsets are computed
   // differently depending on whether the relocation targets a .pad section,
   // a .ctrlpkt section, or a .ctrltext (ctrlcode) section:
   //   pad:     sum of preceding column sizes + pad_offsets[grp][col] + r_offset
@@ -1592,13 +1631,9 @@ public:
       }
 
       auto [schema, add_end_addr] = decode_addend(rtype, rela->r_addend, abi_ver);
-      // TRANSITIONAL: the two m_patch_points lines and key_name go when it does.
-      // Its key is the flat legacy string, the section id appended to the
-      // argument name; the permanent table keeps them apart.
-      auto key_name = argnm + section_id;
-      elf::patch_point pp{key_name, schema, btype, abs_offset, add_end_addr, 0};
-      m_patch_points[grp_idx][make_key(key_name, btype)].push_back(std::move(pp));
-      m_patch_table.add(grp_idx, btype, section_id, argnm, schema, {abs_offset, add_end_addr, 0});
+      const detail::patch_site site{abs_offset, add_end_addr, 0};
+      add_to_patch_points(grp_idx, btype, section_id, argnm, schema, site);  // TRANSITIONAL
+      add_to_patch_table(grp_idx, btype, section_id, argnm, schema, site);
     }
   }
 
@@ -1953,18 +1988,34 @@ elf::copy_dump_buf(uint32_t id, aiebu::detail::span<std::byte> d) const
 { m_reader->copy_dump_buf(id, d); }
 
 const std::map<uint32_t, std::map<std::string, std::vector<elf::patch_point>>>&
-elf::get_patch_points() const { return m_reader->m_patch_points; }
+elf::get_patch_points() const
+{
+#ifdef AIEBU_PATCH_CONTEXT
+  throw std::logic_error("aiebu was built with AIEBU_PATCH_CONTEXT; get_patch_points() is unavailable");
+#else
+  return m_reader->m_patch_points;
+#endif
+}
 
 const detail::patch_table&
-elf::patch_table() const { return m_reader->m_patch_table; }
+elf::patch_table() const
+{
+#ifndef AIEBU_PATCH_CONTEXT
+  throw std::logic_error("aiebu was built without AIEBU_PATCH_CONTEXT; patch_context is unavailable");
+#else
+  return m_reader->m_patch_table;
+#endif
+}
 
 void
 elf::clear_patch_points()
 {
   // Free the transitional patch-point map.  Older XRT calls this after copying
   // it into its own tables, so the two copies do not both live as long as the
-  // ELF; newer XRT calls it only to free a map it does not use.
+  // ELF.  With AIEBU_PATCH_CONTEXT there is no such map and nothing to free.
+#ifndef AIEBU_PATCH_CONTEXT
   m_reader->m_patch_points.clear();
+#endif
 }
 
 const ELFIO::elfio&

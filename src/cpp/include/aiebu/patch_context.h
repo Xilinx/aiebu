@@ -91,7 +91,9 @@ class patch_context
 {
 public:
   // O(1).  Succeeds when the group has no relocations; find() then always
-  // returns nullopt and expected_patch_count() is 0.
+  // returns nullopt and expected_patch_count() is 0.  Throws std::logic_error
+  // if AIEBU was built without AIEBU_PATCH_CONTEXT, since no relocation table
+  // exists then.
   //
   // ddr_bias is added to the address by the schemas that need it
   // (shim_dma_48, control_packet_48, shim_dma_aie4_base_addr,
