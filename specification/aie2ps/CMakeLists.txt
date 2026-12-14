@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2025, Advanced Micro Devices, Inc. All rights reserved.
 add_custom_target(cpp-assembler-stubs
-  DEPENDS spec-tool-deps
   COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH="${SPEC_PYTHON_PATH}"
   ${Python3_EXECUTABLE}
   ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
@@ -15,7 +14,6 @@ add_custom_target(cpp-assembler-stubs
   )
 
 add_custom_target(docs
-  DEPENDS spec-tool-deps
   COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH="${SPEC_PYTHON_PATH}"
   ${Python3_EXECUTABLE}
   ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
@@ -43,7 +41,6 @@ add_custom_target(html-docs
   )
 
 add_custom_target(c-stubs
-  DEPENDS spec-tool-deps
   COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH="${SPEC_PYTHON_PATH}"
   ${Python3_EXECUTABLE}
   ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
@@ -57,7 +54,6 @@ add_custom_target(c-stubs
   )
 
 add_custom_target(c-defines
-  DEPENDS spec-tool-deps
   COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH="${SPEC_PYTHON_PATH}"
   ${Python3_EXECUTABLE}
   ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
