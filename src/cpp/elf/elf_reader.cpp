@@ -1737,6 +1737,8 @@ std::vector<aie_datatype>
 elf::get_datatypes() const
 {
   static constexpr size_t desc_header_size = 8; // version(2) + count(2) + flags(4)
+  // The descriptor stores each datatype as a 2-byte value right after the header.
+  static_assert(sizeof(aie_datatype) == 2, ".note.xrt.datatypes entries are 2 bytes");
 
   auto* sec = m_reader->m_elfio.sections[".note.xrt.datatypes"];
   if (!sec)
@@ -1756,15 +1758,17 @@ elf::get_datatypes() const
     throw std::runtime_error(".note.xrt.datatypes unsupported version: " +
                              std::to_string(version));
 
-  const size_t expected_size = desc_header_size + static_cast<size_t>(count) * 2;
+  const size_t expected_size = desc_header_size + static_cast<size_t>(count) * sizeof(aie_datatype);
   if (data.size() < expected_size)
     throw std::runtime_error(".note.xrt.datatypes descriptor size mismatch: got " +
                              std::to_string(data.size()) + " expected " +
                              std::to_string(expected_size));
 
+  // Copy all entries at once from the byte offset after the header (the
+  // entries are contiguous, and so are the vector's elements).
   std::vector<aie_datatype> result(count);
-  for (uint16_t i = 0; i < count; ++i)
-    std::memcpy(&result[i], data.data() + desc_header_size + static_cast<size_t>(i) * sizeof(aie_datatype), sizeof(aie_datatype));
+  if (count > 0)
+    std::memcpy(result.data(), data.data() + desc_header_size, result.size() * sizeof(aie_datatype));
 
   return result;
 }
