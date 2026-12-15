@@ -4,29 +4,16 @@
         "htss": 12379739850550389709,
         "val": 2882382797
     },
-    "jprobe:aie_asm_elfs.asm:uc0:line5": {
-        "ts1": 2882382797
+    "jprobe:merged_control.asm:uc0:line3": {
+        "ts_start_job": 2882382797,
+        "axi_mm_offset": 2882382797
     },
-    "jprobe:aie_asm_elfs.asm:uc0:line7": {
-        "ts1": 2882382797
+    "jprobe:merged_control.asm:uc0:line4": {
+        "cnt": 2954879183
     },
-    "jprobe:aie_asm_init.asm:uc0:line6": {
-        "ts2": 2882382797
-    },
-    "jprobe:aie_asm_init.asm:uc0:line7": {
-        "ts2": 2882382797
-    },
-    "jprobe:aie_asm_init.asm:uc0:line8": {
-        "ts2": 2882382797
-    },
-    "jprobe:aie_asm_init.asm:uc0:line9": {
-        "ts2": 2882382797
-    },
-    "jprobe:aie_asm_init.asm:uc0:line10": {
-        "ts2": 2882382797
-    },
-    "jprobe:aie_asm_init.asm:uc0:line11": {
-        "ts2": 2882382797
+    "jprobe:merged_control.asm:uc0:line5": {
+        "ts_end_job": 12379739850550389709,
+        "v": 2882382797
     },
     "jprobe:aie_runtime_control.asm:uc0:line5": {
         "ts3": 12379739850550389709
@@ -70,16 +57,29 @@
     "jprobe:aie_runtime_control.asm:uc0:line18": {
         "v": 2882382797
     },
-    "jprobe:merged_control.asm:uc0:line3": {
-        "ts_start_job": 2882382797,
-        "axi_mm_offset": 2882382797
+    "jprobe:aie_asm_elfs.asm:uc0:line5": {
+        "ts1": 2882382797
     },
-    "jprobe:merged_control.asm:uc0:line4": {
-        "cnt": 2954879183
+    "jprobe:aie_asm_elfs.asm:uc0:line7": {
+        "ts1": 2882382797
     },
-    "jprobe:merged_control.asm:uc0:line5": {
-        "ts_end_job": 12379739850550389709,
-        "v": 2882382797
+    "jprobe:aie_asm_init.asm:uc0:line6": {
+        "ts2": 2882382797
+    },
+    "jprobe:aie_asm_init.asm:uc0:line7": {
+        "ts2": 2882382797
+    },
+    "jprobe:aie_asm_init.asm:uc0:line8": {
+        "ts2": 2882382797
+    },
+    "jprobe:aie_asm_init.asm:uc0:line9": {
+        "ts2": 2882382797
+    },
+    "jprobe:aie_asm_init.asm:uc0:line10": {
+        "ts2": 2882382797
+    },
+    "jprobe:aie_asm_init.asm:uc0:line11": {
+        "ts2": 2882382797
     },
     "tracepoint:uc0:id4": {
         "cnt": 2954879183,
