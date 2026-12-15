@@ -15,7 +15,7 @@ Source code: [github.com/Xilinx/aiebu](https://github.com/Xilinx/aiebu)
 
 ### ELF Specification
 
-- [IPU Execution Buffer ELF Specification — Summary](./IPU_EXECUTION_BUFFER_ELF_SPEC_SUMMARY.md)
+- [IPU Execution Buffer ELF Specification — Summary](./ctrlcode_elf_spec.md)
 
   Summary of the ELF container format used for IPU/NPU execution buffers:
   ELF header fields (`EM_AIECTRLCODE`, OS/ABI and ABI version encoding),
@@ -57,7 +57,7 @@ Source code: [github.com/Xilinx/aiebu](https://github.com/Xilinx/aiebu)
 | OS/ABI (`EI_OSABI`) | `aie2ps` 0x40, `aie2p` 0x45, `aie2ps_group` 0x46, `aie4` 0x4B, `aie4a` 0x56, `aie4z` 0x69 |
 | ABI version (`EI_ABIVERSION`) | 0x02 non-config, 0x03 legacy config, 0x10 legacy AIE2P config (read-only), 0x20 config with `.target`, 0x21 merged sections |
 
-See the [ELF specification summary](./IPU_EXECUTION_BUFFER_ELF_SPEC_SUMMARY.md)
+See the [ELF specification summary](./ctrlcode_elf_spec.md)
 and the [README](https://github.com/Xilinx/aiebu/blob/main/README.rst) for the
 full details. Constants are defined in
 [`src/cpp/elf/aie_elf_constants.h`](https://github.com/Xilinx/aiebu/blob/main/src/cpp/elf/aie_elf_constants.h).

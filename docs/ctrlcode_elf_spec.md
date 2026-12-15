@@ -59,14 +59,23 @@
 
 ### 2.2 EI_ABIVERSION values
 
-| ABI (Major.Minor) | Hex | Meaning |
-|---|---|---|
-| 0.1 | 0x01 | Addend's lower 5 bits used as *patching schema*. AIE2P non-group sections (legacy ELFs); also AIE2PS/AIE4 V0.1. |
-| 0.2 | 0x02 | No patching schema in addend; ELF **without** group sections. Non-group ELFs; AIE2PS/AIE4 default to OSABI `0x46` (aie2ps_group), architecture not encoded in OSABI. |
-| 0.3 | 0x03 | No patching schema in addend; ELF **with** group sections (OSABI `0x46` for all aie2ps/aie4 targets). |
-| 1.0 | 0x10 | No patching schema in addend; AIE2P with group sections. |
-| 2.0 | 0x20 | Group sections; OSABI now encodes the real target architecture. All new ELFs. |
-| 2.1 | 0x21 | Group sections **plus merged sections**: all pages per column packed into a single `.ctrltext.<col>` section, no separate `.ctrldata` sections. |
+ELF readers use the ABI version to determine valid OS/ABI values, per the
+compatibility column below.
+
+| ABI (Major.Minor) | Hex | Meaning | Valid OS/ABI (compatibility) |
+|---|---|---|---|
+| 0.1 | 0x01 | Addend's lower 5 bits used as *patching schema*. AIE2P non-group sections (legacy ELFs); also AIE2PS/AIE4 V0.1. | `aie2p` (0x45) |
+| 0.2 | 0x02 | No patching schema in addend; ELF **without** group sections. Non-group ELFs; AIE2PS/AIE4 default to OSABI `0x46` (aie2ps_group), architecture not encoded in OSABI. | `aie2ps_group` (0x46) or `aie2p` (0x45). Used for all non-config ELFs. |
+| 0.3 | 0x03 | No patching schema in addend; ELF **with** group sections (OSABI `0x46` for all aie2ps/aie4 targets). | `aie2ps_group` (0x46) only. Used for AIE2PS/AIE4 config ELFs without `.target` directive. |
+| 1.0 | 0x10 | No patching schema in addend; AIE2P with group sections. | `aie2p` (0x45) only. Legacy AIE2P config; no longer written by the assembler, supported for reading existing ELF files only. |
+| 2.0 | 0x20 | Group sections; OSABI now encodes the real target architecture. All new ELFs. | All OS/ABI values valid (`aie2ps`, `aie2p`, `aie2ps_group`, `aie4`, `aie4a`, `aie4z`). Used for config ELFs with `.target` directive or AIE2/AIE2P config. |
+| 2.1 | 0x21 | Group sections **plus merged sections**: all pages per column packed into a single `.ctrltext.<col>` section, no separate `.ctrldata` sections. | All OS/ABI values valid (`aie2ps`, `aie2p`, `aie2ps_group`, `aie4`, `aie4a`, `aie4z`). |
+
+The `.target` directive in assembly source determines whether the new config
+format (version 0x20) is used. For config ELFs, when `.target` is present,
+the assembler validates it against the `-t` command-line option and sets the
+specific OS/ABI value. Non-config ELFs always use legacy values regardless of
+the `.target` directive.
 
 ## 3. Program Headers
 
