@@ -1,13 +1,9 @@
-# IPU Execution Buffer ELF Specification — Summary
+# AMD NPU ctrlcode ELF Specification
 
-> Summary of the Confluence page
-> [IPU Execution Buffer ELF Specification](https://amd.atlassian.net/wiki/spaces/AIE/pages/779178481/IPU+Execution+Buffer+ELF+Specification)
-> (AIE space, page id `779178481`, summarized from version 95).
->
-> The page defines the ELF container format for execution sequences (ctrlcode,
-> control packets, etc.) executed by IPU firmware. The ELF is produced by XRT
-> assembler tools (runtime or compile-time, e.g. AIEBU) and consumed by
-> XRT / drivers / firmware.
+This document defines the ELF container format and constants for execution
+sequences (ctrlcode, control packets, etc.) executed by NPU firmware. The ELF
+is produced by aiebu by assembling AIE ctrlcode produced by the ML compilers.
+The ELF is consumed by XRT, NPU drivers, and NPU firmware.
 
 ---
 
@@ -260,14 +256,6 @@ AIE coredumps (full AIE address space content) are packaged as a standard ELF:
 - Compressed sections set `SHF_COMPRESSED`; the original `SHF_ALLOC` and
   `SHF_EXECINSTR` flags are removed to conform to the gABI.
 
-## 9. Related Items (from the page)
+## 9. Debug sections use DWARF
 
-- Debug sections use DWARF (separate spec page).
-- Python-based assembler (`ipu_code_decoder.py`, `control_asm_disam.py`) and
-  the AIEBU runtime assembler/library generate these ELFs; XRT provides
-  `xrt::elf` / `xrt::module` APIs to parse them.
-- A WIP proposal unifies ctrlcode and xclbin/PDI into ELF (same ELF in
-  different sections, or separate ELFs with dependencies, plus an opcode for
-  on-demand PDI loading).
-- Tracked under Epic **VITIS-11489**; all core tasks (spec, assembler,
-  XRT library, MCDM/Linux drivers, FW support) are marked Done.
+Spec TBD

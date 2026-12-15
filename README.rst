@@ -114,7 +114,7 @@ nibble = minor version.
 The complete ELF specification — header fields, OS/ABI and ABI version
 values, program headers, section layout, dynamic address patching, NOTE
 metadata, coredump format and compression — is documented in the
-`ELF Specification Summary <https://xilinx.github.io/aiebu/ctrlcode_elf_spec.html>`_.
+`AMD NPU ctrlcode ELF Specification <https://xilinx.github.io/aiebu/ctrlcode_elf_spec.html>`_.
 
 The sections below describe aiebu assembler behavior that is specific to this
 repository.
@@ -161,7 +161,7 @@ affect ELF version and OS/ABI:
 * Version 0x20 enables architecture-specific OS/ABI values
 
 Version and OS/ABI compatibility rules for ELF readers are documented in the
-`ELF Specification Summary <https://xilinx.github.io/aiebu/ctrlcode_elf_spec.html>`_.
+`AMD NPU ctrlcode ELF Specification <https://xilinx.github.io/aiebu/ctrlcode_elf_spec.html>`_.
 
 Constants Definition
 --------------------
