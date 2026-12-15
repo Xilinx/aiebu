@@ -46,28 +46,28 @@ inline const std::unordered_map<std::string, aie_datatype>& datatype_name_to_enu
 {
   // NOLINTNEXTLINE(cert-err58-cpp,bugprone-dynamic-static-initializers)
   static const std::unordered_map<std::string, aie_datatype> s_map = {
-    {"UNDEFINED", aie_datatype::UNDEFINED},
-    {"INT1",      aie_datatype::INT1},
-    {"INT2",      aie_datatype::INT2},
-    {"INT4",      aie_datatype::INT4},
-    {"INT8",      aie_datatype::INT8},
-    {"INT16",     aie_datatype::INT16},
-    {"INT32",     aie_datatype::INT32},
-    {"FP8",       aie_datatype::FP8},
-    {"BF16",      aie_datatype::BF16},
-    {"BFLOAT16",  aie_datatype::BF16},   // common alias
-    {"FP16",      aie_datatype::FP16},
-    {"FLOAT16",   aie_datatype::FP16},   // common alias
-    {"FP32",      aie_datatype::FP32},
-    {"FLOAT",     aie_datatype::FP32},   // common alias
-    {"MXINT8",    aie_datatype::MXINT8},
-    {"BFP16",     aie_datatype::BFP16},
-    {"MXFP4",     aie_datatype::MXFP4},
-    {"MXFP6",     aie_datatype::MXFP6},
-    {"MXFP8",     aie_datatype::MXFP8},
-    {"MX4",       aie_datatype::MX4},
-    {"MX6",       aie_datatype::MX6},
-    {"MX9",       aie_datatype::MX9},
+    {"UNDEFINED", aie_datatype::undefined},
+    {"INT1",      aie_datatype::int1},
+    {"INT2",      aie_datatype::int2},
+    {"INT4",      aie_datatype::int4},
+    {"INT8",      aie_datatype::int8},
+    {"INT16",     aie_datatype::int16},
+    {"INT32",     aie_datatype::int32},
+    {"FP8",       aie_datatype::fp8},
+    {"BF16",      aie_datatype::bf16},
+    {"BFLOAT16",  aie_datatype::bf16},   // common alias
+    {"FP16",      aie_datatype::fp16},
+    {"FLOAT16",   aie_datatype::fp16},   // common alias
+    {"FP32",      aie_datatype::fp32},
+    {"FLOAT",     aie_datatype::fp32},   // common alias
+    {"MXINT8",    aie_datatype::mxint8},
+    {"BFP16",     aie_datatype::bfp16},
+    {"MXFP4",     aie_datatype::mxfp4},
+    {"MXFP6",     aie_datatype::mxfp6},
+    {"MXFP8",     aie_datatype::mxfp8},
+    {"MX4",       aie_datatype::mx4},
+    {"MX6",       aie_datatype::mx6},
+    {"MX9",       aie_datatype::mx9},
   };
   return s_map;
 }
