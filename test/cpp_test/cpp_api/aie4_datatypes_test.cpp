@@ -69,7 +69,7 @@ static bool run_test(const std::string& testcase_path)
       if (dts.size() != 2) {
         std::cerr << "  FAIL: expected 2 datatypes, got " << dts.size() << "\n";
         all_ok = false;
-      } else if (dts[0] != aiebu::aie_datatype::INT4 || dts[1] != aiebu::aie_datatype::FP8) {
+      } else if (dts[0] != aiebu::aie_datatype::int4 || dts[1] != aiebu::aie_datatype::fp8) {
         std::cerr << "  FAIL: expected [INT4, FP8]\n";
         all_ok = false;
       } else {
