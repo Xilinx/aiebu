@@ -29,7 +29,7 @@ public:
   uint32_t
   get(size_t i) const
   {
-    uint32_t v;
+    uint32_t v = 0;
     std::memcpy(&v, m_base + i * sizeof(v), sizeof(v));
     return v;
   }
@@ -44,17 +44,17 @@ public:
 constexpr uint64_t
 low32(uint64_t v)
 {
-  return v & 0xFFFFFFFFu;
+  return v & 0xFFFFFFFFU;  // NOLINT
 }
 
 // Descriptor encoders.  `patch` is the value to add to the address already in
 // the descriptor, as computed by the caller for each schema.
-
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
 void
 patch64(bd_words w, uint64_t addr)
 {
   w.set(0, static_cast<uint32_t>(low32(addr)));
-  w.set(1, static_cast<uint32_t>(addr >> 32));
+  w.set(1, static_cast<uint32_t>(addr >> 32));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
@@ -67,31 +67,31 @@ patch32(bd_words w, uint64_t value, uint32_t mask)
 void
 patch57(bd_words w, uint64_t patch)
 {
-  uint64_t base = ((static_cast<uint64_t>(w.get(8)) & 0x1FF) << 48) |
-                  ((static_cast<uint64_t>(w.get(2)) & 0xFFFF) << 32) |
+  uint64_t base = ((static_cast<uint64_t>(w.get(8)) & 0x1FF) << 48) |  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
+                  ((static_cast<uint64_t>(w.get(2)) & 0xFFFF) << 32) |  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
                   w.get(1);
   base += patch;
   w.set(1, static_cast<uint32_t>(low32(base)));
-  w.set(2, (w.get(2) & 0xFFFF0000) | static_cast<uint32_t>((base >> 32) & 0xFFFF));
-  w.set(8, (w.get(8) & 0xFFFFFE00) | static_cast<uint32_t>((base >> 48) & 0x1FF));
+  w.set(2, (w.get(2) & 0xFFFF0000) | static_cast<uint32_t>((base >> 32) & 0xFFFF));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
+  w.set(8, (w.get(8) & 0xFFFFFE00) | static_cast<uint32_t>((base >> 48) & 0x1FF));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
 patch57_aie4(bd_words w, uint64_t patch)
 {
-  uint64_t base = ((static_cast<uint64_t>(w.get(0)) & 0x1FFFFFF) << 32) | w.get(1);
+  uint64_t base = ((static_cast<uint64_t>(w.get(0)) & 0x1FFFFFF) << 32) | w.get(1);  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   base += patch;
   w.set(1, static_cast<uint32_t>(low32(base)));
-  w.set(0, (w.get(0) & 0xFE000000) | static_cast<uint32_t>((base >> 32) & 0x1FFFFFF));
+  w.set(0, (w.get(0) & 0xFE000000) | static_cast<uint32_t>((base >> 32) & 0x1FFFFFF));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
 patch_ctrl57(bd_words w, uint64_t patch)
 {
-  uint64_t base = ((static_cast<uint64_t>(w.get(3)) & 0xFFF) << 32) | w.get(2);
+  uint64_t base = ((static_cast<uint64_t>(w.get(3)) & 0xFFF) << 32) | w.get(2);  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   base += patch;
-  w.set(2, static_cast<uint32_t>(base & 0xFFFFFFFC));
-  w.set(3, (w.get(3) & 0xFFFF0000) | static_cast<uint32_t>(base >> 32));
+  w.set(2, static_cast<uint32_t>(base & 0xFFFFFFFC));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
+  w.set(3, (w.get(3) & 0xFFFF0000) | static_cast<uint32_t>(base >> 32));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
@@ -103,29 +103,30 @@ patch_ctrl48(bd_words w, uint64_t patch)
 void
 patch_shim48(bd_words w, uint64_t patch)
 {
-  uint64_t base = ((static_cast<uint64_t>(w.get(2)) & 0xFFFF) << 32) | w.get(1);
+  uint64_t base = ((static_cast<uint64_t>(w.get(2)) & 0xFFFF) << 32) | w.get(1);  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   base += patch;
-  w.set(1, static_cast<uint32_t>(base & 0xFFFFFFFC));
-  w.set(2, (w.get(2) & 0xFFFF0000) | static_cast<uint32_t>(base >> 32));
+  w.set(1, static_cast<uint32_t>(base & 0xFFFFFFFC));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
+  w.set(2, (w.get(2) & 0xFFFF0000) | static_cast<uint32_t>(base >> 32));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
 patch_ctrl57_aie4(bd_words w, uint64_t patch)
 {
-  uint64_t base = ((static_cast<uint64_t>(w.get(1)) & 0x1FFFFFF) << 32) | w.get(2);
+  uint64_t base = ((static_cast<uint64_t>(w.get(1)) & 0x1FFFFFF) << 32) | w.get(2);  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   base += patch;
   w.set(2, static_cast<uint32_t>(low32(base)));
-  w.set(1, (w.get(1) & 0xFE000000) | static_cast<uint32_t>((base >> 32) & 0x1FFFFFF));
+  w.set(1, (w.get(1) & 0xFE000000) | static_cast<uint32_t>((base >> 32) & 0x1FFFFFF));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
 
 void
 patch_pl_ddr64(bd_words w, uint64_t patch)
 {
-  uint64_t base = (static_cast<uint64_t>(w.get(9)) << 32) | w.get(8);
+  uint64_t base = (static_cast<uint64_t>(w.get(9)) << 32) | w.get(8);  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   base += patch;
-  w.set(8, static_cast<uint32_t>(low32(base)));
-  w.set(9, static_cast<uint32_t>(base >> 32));
+  w.set(8, static_cast<uint32_t>(low32(base)));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
+  w.set(9, static_cast<uint32_t>(base >> 32));  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 }
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)
 
 void
 write_site(const reloc_entry& e, const patch_site& s, uint8_t* buf,
@@ -238,7 +239,7 @@ patch_range
 range_of(const reloc_entry& e, const patch_site& s)
 {
   if (e.schema == schema::pl_ddr_64)
-    return {s.offset + 8 * sizeof(uint32_t), 2 * sizeof(uint32_t)};
+    return {s.offset + 8 * sizeof(uint32_t), 2 * sizeof(uint32_t)};  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
 
   return {s.offset, static_cast<uint32_t>(detail::patch_bytes(e.schema))};
 }

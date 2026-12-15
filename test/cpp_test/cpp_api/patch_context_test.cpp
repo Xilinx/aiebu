@@ -22,7 +22,10 @@ using aiebu::detail::patch_site;
 using aiebu::detail::patch_table;
 using schema = elf::patch_schema;
 
-static int failures = 0;
+// The tests use literal addresses, offsets and descriptor words throughout.
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
+
+static int failures = 0; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 static void
 check(bool ok, const std::string& what)
@@ -38,7 +41,7 @@ static bool
 throws(F&& f)
 {
   try {
-    f();
+    std::forward<F>(f)();
   }
   catch (const Ex&) {
     return true;
@@ -155,19 +158,19 @@ constexpr size_t buf_size = 256;
 // A deterministic, pseudo-random 8-byte-aligned buffer, so a patch has
 // nonzero descriptor bits to preserve and the base address alignment is known.
 struct aligned_buf {
-  alignas(8) std::array<uint8_t, buf_size> data;
+  alignas(8) std::array<uint8_t, buf_size> data{};
 
   explicit aligned_buf(uint32_t seed)
   {
-    uint32_t x = seed * 2654435761u + 1;
+    uint32_t x = seed * 2654435761U + 1;
     for (auto& b : data) {
-      x = x * 1664525u + 1013904223u;
+      x = x * 1664525U + 1013904223U;
       b = static_cast<uint8_t>(x >> 24);
     }
   }
 };
 
-static const std::vector<schema> supported = {
+static const std::vector<schema> supported = { // NOLINT(cert-err58-cpp)
   schema::address_64, schema::scalar_32bit, schema::shim_dma_base_addr,
   schema::shim_dma_aie4_base_addr, schema::control_packet_57,
   schema::control_packet_48, schema::shim_dma_48,
@@ -223,11 +226,12 @@ find_arg(const patch_context& ctx)
 static void
 test_schemas_match_oracle()
 {
-  const uint64_t biases[] = {0x80000000ull, 0};
-  const uint64_t addrs[] = {0, 0x1000, 0x0000000123456780ull, 0x01FFFFFFF0000000ull,
-                            0xFFFFFFFFFFFFFFF0ull};
-  const uint32_t base_offs[] = {0, 0x40};
+  const std::array<uint64_t, 2> biases = {0x80000000ULL, 0};
+  const std::array<uint64_t, 5> addrs = {0, 0x1000, 0x0000000123456780ULL, 0x01FFFFFFF0000000ULL,
+                            0xFFFFFFFFFFFFFFF0ULL};
+  const std::array<uint32_t, 2> base_offs = {0, 0x40};
 
+  // NOLINTBEGIN(hicpp-braces-around-statements)
   for (auto s : supported)
     for (auto bias : biases)
       for (auto addr : addrs)
@@ -246,6 +250,7 @@ test_schemas_match_oracle()
                 std::to_string(bias) + " addr=" + std::to_string(addr) +
                 " base_off=" + std::to_string(bo));
         }
+  // NOLINTEND(hicpp-braces-around-statements)
 }
 
 static void
@@ -310,7 +315,7 @@ test_zero_mask_scalar_writes_nothing()
   patch_context ctx{t.group(0), 0};
   aligned_buf got{3};
   aligned_buf orig{3};
-  ctx.patch(find_arg(ctx), got.data.data(), buf_size, ~0ull);
+  ctx.patch(find_arg(ctx), got.data.data(), buf_size, ~0ULL);
   check(got.data == orig.data, "zero-mask scalar leaves the buffer untouched");
   check(ctx.expected_patch_count() == 1, "zero-mask scalar still counts as a relocation");
 }
@@ -455,7 +460,7 @@ expect_same_as_legacy_order(uint64_t off0, uint64_t off1, const std::string& wha
   aligned_buf want{20};
   got.data.fill(0);
   want.data.fill(0);
-  for (uint64_t value : {0x1000ull, 0x5000ull, 0x9000ull}) {
+  for (uint64_t value : {0x1000ULL, 0x5000ULL, 0x9000ULL}) {
     ctx.patch(id, got.data.data(), buf_size, value);
     legacy.patch(want.data.data(), value);
     check(got.data == want.data,
@@ -530,19 +535,20 @@ test_find()
   auto pa = ctx.find("in", std::nullopt, elf::buf_type::ctrlpkt, ".ctrlpkt-a");
   auto pb = ctx.find("in", std::nullopt, elf::buf_type::ctrlpkt, ".ctrlpkt-b");
   check(text && data && pa && pb, "find: every key resolves");
-  check(*text != *data, "find: same name in different buffers gets different ids");
-  check(*pa != *pb, "find: same name in different ctrlpkt sections gets different ids");
+  check(text && data && *text != *data, "find: same name in different buffers gets different ids");
+  check(pa && pb && *pa != *pb, "find: same name in different ctrlpkt sections gets different ids");
 
   check(!ctx.find("in", std::nullopt, elf::buf_type::ctrlpkt), "find: ctrlpkt needs its section id");
   check(!ctx.find("in", std::nullopt, elf::buf_type::ctrltext, ".ctrlpkt-a"),
         "find: a section id on a non-ctrlpkt buffer does not match");
   check(!ctx.find("missing", std::nullopt, elf::buf_type::ctrltext), "find: miss returns nullopt");
 
-  auto by_index = ctx.find("unknown-name", 1u, elf::buf_type::ctrltext);
-  check(by_index && *by_index == *ctx.find("1", std::nullopt, elf::buf_type::ctrltext),
+  auto by_index = ctx.find("unknown-name", 1U, elf::buf_type::ctrltext);
+  auto one = ctx.find("1", std::nullopt, elf::buf_type::ctrltext);
+  check(by_index && one && *by_index == *one,
         "find: positional index fallback");
-  check(!ctx.find("unknown-name", 7u, elf::buf_type::ctrltext), "find: index miss returns nullopt");
-  check(ctx.find("in", 7u, elf::buf_type::ctrltext) == text, "find: name wins over index");
+  check(!ctx.find("unknown-name", 7U, elf::buf_type::ctrltext), "find: index miss returns nullopt");
+  check(ctx.find("in", 7U, elf::buf_type::ctrltext) == text, "find: name wins over index");
 }
 
 static void
@@ -551,7 +557,7 @@ test_empty_group()
   patch_table t;
   patch_context ctx{t.group(42), 0};
   check(ctx.expected_patch_count() == 0, "empty group: no relocations");
-  check(!ctx.find("x", 0u, elf::buf_type::ctrltext), "empty group: find misses");
+  check(!ctx.find("x", 0U, elf::buf_type::ctrltext), "empty group: find misses");
 
   aligned_buf buf{12};
   check(throws<std::out_of_range>([&] { ctx.patch(reloc_id{0}, buf.data.data(), buf_size, 1); }),
@@ -619,20 +625,22 @@ raw(const patch_table& t, uint8_t* buf, size_t size, std::string_view name,
 static void
 test_patch_raw_matches_oracle()
 {
-  const uint64_t biases[] = {0x80000000ull, 0};
+  const std::array<uint64_t, 2> biases = {0x80000000ULL, 0};
+  // NOLINTBEGIN(hicpp-braces-around-statements)
   for (auto s : supported)
     for (auto bias : biases) {
       auto t = two_site_table(s, 8, 96, 0x40);
       aligned_buf got{30};
       aligned_buf want{30};
-      auto res = raw(t, got.data.data(), buf_size, "arg", std::nullopt, 0x0000000123456780ull, bias);
+      auto res = raw(t, got.data.data(), buf_size, "arg", std::nullopt, 0x0000000123456780ULL, bias);
       for (uint64_t off : {8, 96})
-        oracle::apply(s, want.data.data() + off, 0x0000000123456780ull, 0x40, scalar_mask, bias);
+        oracle::apply(s, want.data.data() + off, 0x0000000123456780ULL, 0x40, scalar_mask, bias);
 
       check(res.has_value(), std::string("patch_raw resolves: ") + name_of(s));
       check(got.data == want.data,
             std::string("patch_raw oracle match: ") + name_of(s) + " bias=" + std::to_string(bias));
     }
+  // NOLINTEND(hicpp-braces-around-statements)
 }
 
 static void
@@ -672,16 +680,16 @@ test_patch_raw_miss()
   aligned_buf orig{32};
 
   check(!raw(t, buf.data.data(), buf_size, "missing", std::nullopt, 1), "patch_raw: unknown name misses");
-  check(!raw(t, buf.data.data(), buf_size, "missing", 7u, 1), "patch_raw: unknown name and index miss");
+  check(!raw(t, buf.data.data(), buf_size, "missing", 7U, 1), "patch_raw: unknown name and index miss");
   check(buf.data == orig.data, "patch_raw: a miss writes nothing");
 
   patch_table empty;
-  check(!patch_context::patch_raw(buf.data.data(), buf_size, empty.group(5), "arg", 0u, 1,
+  check(!patch_context::patch_raw(buf.data.data(), buf_size, empty.group(5), "arg", 0U, 1,
                                   elf::buf_type::ctrltext),
         "patch_raw: a group without relocations misses");
   check(!patch_context::patch_raw(buf.data.data(), buf_size,
                                   static_cast<const aiebu::detail::group_table*>(nullptr), "arg",
-                                  0u, 1, elf::buf_type::ctrltext),
+                                  0U, 1, elf::buf_type::ctrltext),
         "patch_raw: a null group misses");
 }
 
@@ -691,7 +699,7 @@ test_patch_raw_index_fallback()
   patch_table t;
   t.add(0, elf::buf_type::ctrltext, {}, "1", schema::address_64, patch_site{16, 0, 0});
   aligned_buf got{33};
-  auto res = raw(t, got.data.data(), buf_size, "not-the-name", 1u, 0x2000);
+  auto res = raw(t, got.data.data(), buf_size, "not-the-name", 1U, 0x2000);
   check(res.has_value(), "patch_raw: positional index fallback resolves");
 
   aligned_buf want{33};
@@ -785,3 +793,4 @@ main()
   std::cout << (failures ? "FAILED" : "PASSED") << " (" << failures << " failures)\n";
   return failures ? 1 : 0;
 }
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers)

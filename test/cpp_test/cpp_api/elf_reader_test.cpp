@@ -337,7 +337,7 @@ test_patching_mode(const std::string& path)
     unavailable = true;
   }
   check(unavailable, "get_patch_points() throws when AIEBU is built with AIEBU_PATCH_CONTEXT");
-  CHECK_NOTHROW(e.clear_patch_points(), "clear_patch_points() does nothing");
+  CHECK_NOTHROW(e.clear_patch_points(), "clear_patch_points() does nothing"); // NOLINT(cppcoreguidelines-avoid-do-while)
 
   size_t groups = 0;
   for (const auto& entry : e.get_group_to_sections_map()) {

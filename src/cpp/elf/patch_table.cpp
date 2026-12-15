@@ -102,7 +102,7 @@ patch_bytes(elf::patch_schema schema)
   case elf::patch_schema::scalar_32bit:
     return words(1);   // word [0]
   case elf::patch_schema::shim_dma_base_addr:
-    return words(9);   // words [1],[2],[8]; buffer must cover [0..8]
+    return words(9);   // words [1],[2],[8]; buffer must cover [0..8]  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   case elf::patch_schema::shim_dma_aie4_base_addr:
     return words(2);   // words [0],[1]
   case elf::patch_schema::control_packet_57:
@@ -112,7 +112,7 @@ patch_bytes(elf::patch_schema schema)
   case elf::patch_schema::control_packet_57_aie4:
     return words(3);   // words [1],[2]; buffer must cover [0..2]
   case elf::patch_schema::pl_ddr_64:
-    return words(10);  // words [8],[9]; buffer must cover [0..9]
+    return words(10);  // words [8],[9]; buffer must cover [0..9]  // NOLINT(cppcoreguidelines-avoid-magic-numbers)
   default:
     // uc_dma_remote_ptr and unknown have no write function.  Such ELFs still
     // load; patching one of these relocations is what fails.
