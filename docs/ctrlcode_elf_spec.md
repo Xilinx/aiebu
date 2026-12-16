@@ -1,13 +1,9 @@
-# IPU Execution Buffer ELF Specification — Summary
+# AMD NPU ctrlcode ELF Specification
 
-> Summary of the Confluence page
-> [IPU Execution Buffer ELF Specification](https://amd.atlassian.net/wiki/spaces/AIE/pages/779178481/IPU+Execution+Buffer+ELF+Specification)
-> (AIE space, page id `779178481`, summarized from version 95).
->
-> The page defines the ELF container format for execution sequences (ctrlcode,
-> control packets, etc.) executed by IPU firmware. The ELF is produced by XRT
-> assembler tools (runtime or compile-time, e.g. AIEBU) and consumed by
-> XRT / drivers / firmware.
+This document defines the ELF container format and constants for execution
+sequences (ctrlcode, control packets, etc.) executed by NPU firmware. The ELF
+is produced by aiebu by assembling AIE ctrlcode produced by the ML compilers.
+The ELF is consumed by XRT, NPU drivers, and NPU firmware.
 
 ---
 
@@ -59,14 +55,23 @@
 
 ### 2.2 EI_ABIVERSION values
 
-| ABI (Major.Minor) | Hex | Meaning |
-|---|---|---|
-| 0.1 | 0x01 | Addend's lower 5 bits used as *patching schema*. AIE2P non-group sections (legacy ELFs); also AIE2PS/AIE4 V0.1. |
-| 0.2 | 0x02 | No patching schema in addend; ELF **without** group sections. Non-group ELFs; AIE2PS/AIE4 default to OSABI `0x46` (aie2ps_group), architecture not encoded in OSABI. |
-| 0.3 | 0x03 | No patching schema in addend; ELF **with** group sections (OSABI `0x46` for all aie2ps/aie4 targets). |
-| 1.0 | 0x10 | No patching schema in addend; AIE2P with group sections. |
-| 2.0 | 0x20 | Group sections; OSABI now encodes the real target architecture. All new ELFs. |
-| 2.1 | 0x21 | Group sections **plus merged sections**: all pages per column packed into a single `.ctrltext.<col>` section, no separate `.ctrldata` sections. |
+ELF readers use the ABI version to determine valid OS/ABI values, per the
+compatibility column below.
+
+| ABI (Major.Minor) | Hex | Meaning | Valid OS/ABI (compatibility) |
+|---|---|---|---|
+| 0.1 | 0x01 | Addend's lower 5 bits used as *patching schema*. AIE2P non-group sections (legacy ELFs); also AIE2PS/AIE4 V0.1. | `aie2p` (0x45) |
+| 0.2 | 0x02 | No patching schema in addend; ELF **without** group sections. Non-group ELFs; AIE2PS/AIE4 default to OSABI `0x46` (aie2ps_group), architecture not encoded in OSABI. | `aie2ps_group` (0x46) or `aie2p` (0x45). Used for all non-config ELFs. |
+| 0.3 | 0x03 | No patching schema in addend; ELF **with** group sections (OSABI `0x46` for all aie2ps/aie4 targets). | `aie2ps_group` (0x46) only. Used for AIE2PS/AIE4 config ELFs without `.target` directive. |
+| 1.0 | 0x10 | No patching schema in addend; AIE2P with group sections. | `aie2p` (0x45) only. Legacy AIE2P config; no longer written by the assembler, supported for reading existing ELF files only. |
+| 2.0 | 0x20 | Group sections; OSABI now encodes the real target architecture. All new ELFs. | All OS/ABI values valid (`aie2ps`, `aie2p`, `aie2ps_group`, `aie4`, `aie4a`, `aie4z`). Used for config ELFs with `.target` directive or AIE2/AIE2P config. |
+| 2.1 | 0x21 | Group sections **plus merged sections**: all pages per column packed into a single `.ctrltext.<col>` section, no separate `.ctrldata` sections. | All OS/ABI values valid (`aie2ps`, `aie2p`, `aie2ps_group`, `aie4`, `aie4a`, `aie4z`). |
+
+The `.target` directive in assembly source determines whether the new config
+format (version 0x20) is used. For config ELFs, when `.target` is present,
+the assembler validates it against the `-t` command-line option and sets the
+specific OS/ABI value. Non-config ELFs always use legacy values regardless of
+the `.target` directive.
 
 ## 3. Program Headers
 
@@ -251,14 +256,6 @@ AIE coredumps (full AIE address space content) are packaged as a standard ELF:
 - Compressed sections set `SHF_COMPRESSED`; the original `SHF_ALLOC` and
   `SHF_EXECINSTR` flags are removed to conform to the gABI.
 
-## 9. Related Items (from the page)
+## 9. Debug sections use DWARF
 
-- Debug sections use DWARF (separate spec page).
-- Python-based assembler (`ipu_code_decoder.py`, `control_asm_disam.py`) and
-  the AIEBU runtime assembler/library generate these ELFs; XRT provides
-  `xrt::elf` / `xrt::module` APIs to parse them.
-- A WIP proposal unifies ctrlcode and xclbin/PDI into ELF (same ELF in
-  different sections, or separate ELFs with dependencies, plus an opcode for
-  on-demand PDI loading).
-- Tracked under Epic **VITIS-11489**; all core tasks (spec, assembler,
-  XRT library, MCDM/Linux drivers, FW support) are marked Done.
+Spec TBD
