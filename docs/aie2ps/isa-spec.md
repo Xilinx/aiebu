@@ -4,32 +4,22 @@ interpreted by the *CERT* _VM_ also referred to as _job-runner_ in this document
 is hosted on top of a Baremetal OS which runs on top of Microblaze uController.
 The whole stack is called CERT.
 
-{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	subgraph cluster_0 {
-	rankdir=TB;
-	node [shape="box" fontname="Courier New"];
-	CtrlCode;
-	node [shape="record" fontname="Courier New"];
-	label="CERT Array";
-	labelloc="t";
-	structcert0 [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert1 [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert2 [ label = "{|...|}"; ];
-	structcertn [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert0 -> CtrlCode;
-	structcert1 -> CtrlCode;
-	structcert2 -> CtrlCode;
-	structcertn -> CtrlCode;
-	color=blue;
-	}
-    label="Application Context";
-	labelloc="b";
-
-}
-
-%}
+```mermaid
+flowchart TB
+  subgraph app_ctx["Application Context"]
+    subgraph cert_array["CERT Array"]
+      structcert0["Job-Runner<br/>Baremetal OS<br/>uController"]
+      structcert1["Job-Runner<br/>Baremetal OS<br/>uController"]
+      structcert2["..."]
+      structcertn["Job-Runner<br/>Baremetal OS<br/>uController"]
+      CtrlCode
+      structcert0 --> CtrlCode
+      structcert1 --> CtrlCode
+      structcert2 --> CtrlCode
+      structcertn --> CtrlCode
+    end
+  end
+```
 
 # Control-Code Sequence
 The control-code is a sequence of opcodes along with operands, organized as _jobs_ which run in a
@@ -39,30 +29,27 @@ Each job is stack-less and has a private set of 8 working registers `r0`..`r7` w
 and output operands. The sequence of jobs can be followed by user-defined custom data, e.g.
 configuration data which is to be transferred via the uC-DMA.
 
-{% dot
-digraph control_code_structure {
-  node [shape="box" style="rounded"]
-  rankdir="LR"
+```mermaid
+flowchart LR
+  begin(( ))
+  end_(( ))
 
-  begin [shape=point]
-  end [shape=point]
+  START_JOB("START_JOB<br/>(_DEFERRED)")
+  operation(operation)
+  END_JOB(END_JOB)
+  EOF(EOF)
+  data(data)
 
-  START_JOB [label="START_JOB
-(_DEFERRED)"]
-
-  begin -> START_JOB
-  START_JOB -> operation
-  operation -> operation
-  operation -> END_JOB
-  END_JOB -> START_JOB
-  END_JOB -> EOF
-  EOF -> data
-  data -> data
-  data -> end
-
-}
-
-%}
+  begin --> START_JOB
+  START_JOB --> operation
+  operation --> operation
+  operation --> END_JOB
+  END_JOB --> START_JOB
+  END_JOB --> EOF
+  EOF --> data
+  data --> data
+  data --> end_
+```
 
 # Alignment
 All operands have to be naturally aligned, i.e. 16-bit numbers may only start on 16-bit boundaries and
@@ -81,27 +68,16 @@ although backward dependency should work. Page boundary is hinted by the `.eop` 
 TODO: Describe START_JOB / END_JOB etc, state diagram?
 Control Code for uC 0 in Column 0
 
-{% dot
-digraph control_code {
-    fontname="Courier New";
-    rankdir=TB;
-    subgraph cluster_0 {
-        rankdir=TB;
-        node [shape="record" fontname="Courier New"];
-        label="Page 0";
-        labelloc="t";
-        fontname="Courier New";
-
-        structcertn [label="{Job-n|Opcode 0|Opcode 1|...|Opcode n}"];
-        structcert2 [label="{|||...|}"];
-        structcert1 [label="{Job-1|Opcode 0|Opcode 1|...|Opcode n}"];
-        structcert0 [label="{Job-0|Opcode 0|Opcode 1|...|Opcode n}"];
-    }
-	label="...
-Page n";
-	labelloc="b";
-}
-%}
+```mermaid
+flowchart TB
+  subgraph pages["Page 0 ... Page n"]
+    direction TB
+    structcert0["Job-0<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+    structcert1["Job-1<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+    structcert2["..."]
+    structcertn["Job-n<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+  end
+```
 
 
 # Tile and actor IDs
@@ -122,19 +98,12 @@ Control-code asm files are assembled into standard 32-bit ELF binary files. The 
 A section's column number and page number tells CERT which column's sDM the section should be loaded on. The page number
 is used for cooperative paging using a ping-pong scheme.
 
-{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	rankdir=TB;
-	node [shape="record" fontname="Courier New"];
-	structcert0 [ label = "{ELF Header|.ctrltext.0.0|.ctrldata.0.0|.ctrltext.0.1|.ctrldata.0.1|.ctrltext.0.2|.ctrldata.0.2|.ctrltext.1.0|.ctrldata.1.0|.shstrtab|.dynsym}"; ];
-    label="Column 0 with three pages
- and column 1 with one page";
-	labelloc="b";
-
-}
-
-%}
+```mermaid
+flowchart TB
+  subgraph elf_layout["Column 0 with three pages and column 1 with one page"]
+    structcert0["ELF Header<br/>.ctrltext.0.0<br/>.ctrldata.0.0<br/>.ctrltext.0.1<br/>.ctrldata.0.1<br/>.ctrltext.0.2<br/>.ctrldata.0.2<br/>.ctrltext.1.0<br/>.ctrldata.1.0<br/>.shstrtab<br/>.dynsym"]
+  end
+```
 
 
 # Data Types
@@ -719,7 +688,7 @@ load pdi
 
 A PDI itself is also a piece of control code. It can be loaded by other control code anywhere anytime.
 `pdi_id` is an ELF-wide unique ID and specifies a unique PDI. If multiple control code ELFs run in one hwctx,
-the `pdi_id` should be hwctx-wide unique. `pdi_id` value of `0xffffffff` is reserved and invalid for opcode use, 
+the `pdi_id` should be hwctx-wide unique. `pdi_id` value of `0xffffffff` is reserved and invalid for opcode use,
 as CERT initializes the last PDI ID to this value. When this opcode runs, consecutive loading of same PDI will cause subsequent
 loading skipped by the uC. `pdi_host_addr_offset` specifies a page-unit relative address to the 1st page of
 the control code, indicating where the PDI control code resides
@@ -768,7 +737,7 @@ load cores_cp
 This is to load control packet format core ELFs. Compared to the `LOAD_CORES`,
 this opcode assumes the control code to load the control packet through shimDMA fits a page,
 so the current page that holds this opcode will not be overwritten.
-As a result, the control-packet-loading code can be placed immediately after this opcode and kept in a single job. 
+As a result, the control-packet-loading code can be placed immediately after this opcode and kept in a single job.
 The `core_elf_id` in this opcode and the one in `LOAD_CORES` share the same ID space, so if both `LOAD_CORES` and `LOAD_CORES_CP`are present, CERT saves the ID of the last one.
 `core_elf_id` value of `0xffffffff` is reserved and invalid for opcode use, as CERT initializes the last core ELF ID to this value.
 
@@ -779,7 +748,7 @@ Notes:
 2. Completion of shimDMA transferring control packet blob doesn't imply the completion of the control packet loading.
 Control code itself is responsible for checking completion of control packet loading.
 There are two approaches for doing this, one is to enable the write response of the last control packet and the other is to add one extra control packet write to a known register.
-For the former approach, routing for response packet should be configured, and `WAIT_TCTS` is used to check the response. 
+For the former approach, routing for response packet should be configured, and `WAIT_TCTS` is used to check the response.
 For the latter approach, `POLL_32`/`MASK_POLL_32` is used to check the register of the extra control packet.
 
 3. In the broadcast case, completion check should be performed on all destination cores.

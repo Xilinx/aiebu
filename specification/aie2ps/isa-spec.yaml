@@ -5,7 +5,7 @@ platform:
   architecture: aie2ps
   system:
     - telluride
-    - turin-ai
+    - ryzen
   opsize: 16
 
 types:
@@ -641,7 +641,7 @@ operations:
          For example, if a prior job triggers a prefetch of weights through shimDMA, the shimDMA doesn't need to complete
 
       2. When this opcode runs, all following jobs in the same page don't start before this preemption job is done
-      
+
       3. `SAVE` and `RESTORE` control code each has self-contained stream switch routing for themselves. The routing information
       will be cleared after `SAVE` and `RESTORE` are done
   - mnemonic: LOAD_PDI
@@ -662,7 +662,7 @@ operations:
     description: |
       A PDI itself is also a piece of control code. It can be loaded by other control code anywhere anytime.
       `pdi_id` is an ELF-wide unique ID and specifies a unique PDI. If multiple control code ELFs run in one hwctx,
-      the `pdi_id` should be hwctx-wide unique. `pdi_id` value of `0xffffffff` is reserved and invalid for opcode use, 
+      the `pdi_id` should be hwctx-wide unique. `pdi_id` value of `0xffffffff` is reserved and invalid for opcode use,
       as CERT initializes the last PDI ID to this value. When this opcode runs, consecutive loading of same PDI will cause subsequent
       loading skipped by the uC. `pdi_host_addr_offset` specifies a page-unit relative address to the 1st page of
       the control code, indicating where the PDI control code resides
@@ -718,7 +718,7 @@ operations:
       This is to load control packet format core ELFs. Compared to the `LOAD_CORES`,
       this opcode assumes the control code to load the control packet through shimDMA fits a page,
       so the current page that holds this opcode will not be overwritten.
-      As a result, the control-packet-loading code can be placed immediately after this opcode and kept in a single job. 
+      As a result, the control-packet-loading code can be placed immediately after this opcode and kept in a single job.
       The `core_elf_id` in this opcode and the one in `LOAD_CORES` share the same ID space, so if both `LOAD_CORES` and `LOAD_CORES_CP`are present, CERT saves the ID of the last one.
       `core_elf_id` value of `0xffffffff` is reserved and invalid for opcode use, as CERT initializes the last core ELF ID to this value.
 
@@ -729,7 +729,7 @@ operations:
       2. Completion of shimDMA transferring control packet blob doesn't imply the completion of the control packet loading.
       Control code itself is responsible for checking completion of control packet loading.
       There are two approaches for doing this, one is to enable the write response of the last control packet and the other is to add one extra control packet write to a known register.
-      For the former approach, routing for response packet should be configured, and `WAIT_TCTS` is used to check the response. 
+      For the former approach, routing for response packet should be configured, and `WAIT_TCTS` is used to check the response.
       For the latter approach, `POLL_32`/`MASK_POLL_32` is used to check the register of the extra control packet.
 
       3. In the broadcast case, completion check should be performed on all destination cores.

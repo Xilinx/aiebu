@@ -87,5 +87,19 @@
         </div>
       </div>
     </main>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      // python-markdown emits <pre><code class="language-mermaid">; convert
+      // those blocks into <pre class="mermaid"> elements for mermaid to render.
+      document.querySelectorAll("pre > code.language-mermaid").forEach((code) => {
+        const pre = code.parentElement;
+        const container = document.createElement("pre");
+        container.className = "mermaid";
+        container.textContent = code.textContent;
+        pre.replaceWith(container);
+      });
+      mermaid.initialize({ startOnLoad: false });
+      await mermaid.run();
+    </script>
   </body>
 </html>

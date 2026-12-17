@@ -21,8 +21,8 @@ add_custom_target(docs
   ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
   ${AIEBU_SOURCE_DIR}/specification/aie2ps/isa-spec.yaml
   ${AIEBU_SOURCE_DIR}/templates/aie2ps generate_docs
-  > ${AIEBU_SOURCE_DIR}/specification/aie2ps/isa-spec.md
-  BYPRODUCTS ${AIEBU_SOURCE_DIR}/specification/aie2ps/isa-spec.md
+  > ${AIEBU_SOURCE_DIR}/docs/aie2ps/isa-spec.md
+  BYPRODUCTS ${AIEBU_SOURCE_DIR}/docs/aie2ps/isa-spec.md
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
   SOURCES ${AIEBU_SOURCE_DIR}/specification/spec_tool.py
   ${AIEBU_SOURCE_DIR}/specification/aie2ps/isa-spec.yaml
