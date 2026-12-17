@@ -1,0 +1,24 @@
+<!-- Render ```mermaid fenced code blocks as diagrams.
+     Module scripts are deferred, so this runs after the page is parsed. -->
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+  // Jekyll (kramdown + Rouge) renders ```mermaid fences as
+  // <div class="language-mermaid highlighter-rouge">...<pre>...</pre>...</div>;
+  // plain markdown renderers emit <pre><code class="language-mermaid">.
+  // Normalize both into <pre class="mermaid"> for mermaid to pick up.
+  const blocks = [
+    ...document.querySelectorAll("div.language-mermaid"),
+    ...document.querySelectorAll("pre > code.language-mermaid"),
+  ];
+  blocks.forEach((block) => {
+    const target = block.tagName === "CODE" ? block.parentElement : block;
+    const container = document.createElement("pre");
+    container.className = "mermaid";
+    container.textContent = block.textContent;
+    target.replaceWith(container);
+  });
+
+  mermaid.initialize({ startOnLoad: false });
+  await mermaid.run();
+</script>

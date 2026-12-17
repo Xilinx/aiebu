@@ -2,29 +2,18 @@
 This document outlines the specification of the RyzenAI AIE2 _ctrlcode_ ISA which serves as the instruction set
 interpreted by the *MPIPU* ERT thread.
 
-{{ '{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	subgraph cluster_0 {
-	node [shape="rectangle" fontname="Courier New"];
-	SRAM
-	rankdir=TB;
-	node [shape="tab" style="dashed" fontname="Courier New"];
-	CtrlCode;
-	node [shape="record" style="solid" fontname="Courier New"];
-	label="ERT";
-	labelloc="t";
-	structcert0 [ label = "{ERT Interpreter|Baremetal OS|uController}"; ];
-	structcert0 -> CtrlCode;
-	CtrlCode -> SRAM
-	color=blue;
-	}
-    label="Application Context";
-	labelloc="b";
-
-}
-
-%}' }}
+```mermaid
+flowchart TB
+  subgraph app_ctx["Application Context"]
+    subgraph ert["ERT"]
+      structcert0["ERT Interpreter<br/>Baremetal OS<br/>uController"]
+      CtrlCode
+      SRAM
+      structcert0 --> CtrlCode
+      CtrlCode --> SRAM
+    end
+  end
+```
 
 ---
 # Control-Code Sequence
@@ -66,18 +55,12 @@ a ping-pong fashion.
 Control-code asm files are assembled into standard 32-bit ELF binary files. The file is organized into [sections](#directives).
 
 
-{{ '{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	rankdir=TB;
-	node [shape="record" fontname="Courier New"];
-	structcert0 [ label = "{ELF Header|.text_instr|.data_ctrl|.symtab}"; ];
-    label="Sections in RyzenAI ctrlcode";
-	labelloc="b";
-
-}
-
-%}' }}
+```mermaid
+flowchart TB
+  subgraph elf_layout["Sections in RyzenAI ctrlcode"]
+    structcert0["ELF Header<br/>.text_instr<br/>.data_ctrl<br/>.symtab"]
+  end
+```
 
 ---
 # Data Types

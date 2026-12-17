@@ -4,32 +4,22 @@ interpreted by the *CERT* _VM_ also referred to as _job-runner_ in this document
 is hosted on top of a Baremetal OS which runs on top of Microblaze uController.
 The whole stack is called CERT.
 
-{{ '{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	subgraph cluster_0 {
-	rankdir=TB;
-	node [shape="box" fontname="Courier New"];
-	CtrlCode;
-	node [shape="record" fontname="Courier New"];
-	label="CERT Array";
-	labelloc="t";
-	structcert0 [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert1 [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert2 [ label = "{|...|}"; ];
-	structcertn [ label = "{Job-Runner|Baremetal OS|uController}"; ];
-	structcert0 -> CtrlCode;
-	structcert1 -> CtrlCode;
-	structcert2 -> CtrlCode;
-	structcertn -> CtrlCode;
-	color=blue;
-	}
-    label="Application Context";
-	labelloc="b";
-
-}
-
-%}' }}
+```mermaid
+flowchart TB
+  subgraph app_ctx["Application Context"]
+    subgraph cert_array["CERT Array"]
+      structcert0["Job-Runner<br/>Baremetal OS<br/>uController"]
+      structcert1["Job-Runner<br/>Baremetal OS<br/>uController"]
+      structcert2["..."]
+      structcertn["Job-Runner<br/>Baremetal OS<br/>uController"]
+      CtrlCode
+      structcert0 --> CtrlCode
+      structcert1 --> CtrlCode
+      structcert2 --> CtrlCode
+      structcertn --> CtrlCode
+    end
+  end
+```
 
 # Control-Code Sequence
 The control-code is a sequence of opcodes along with operands, organized as _jobs_ which run in a
@@ -39,29 +29,27 @@ Each job is stack-less and has a private set of 8 working registers `r0`..`r7` w
 and output operands. The sequence of jobs can be followed by user-defined custom data, e.g.
 configuration data which is to be transferred via the uC-DMA.
 
-{{ '{% dot
-digraph control_code_structure {
-  node [shape="box" style="rounded"]
-  rankdir="LR"
+```mermaid
+flowchart LR
+  begin(( ))
+  end_(( ))
 
-  begin [shape=point]
-  end [shape=point]
+  START_JOB("START_JOB<br/>(_DEFERRED)")
+  operation(operation)
+  END_JOB(END_JOB)
+  EOF(EOF)
+  data(data)
 
-  START_JOB [label="START_JOB\n(_DEFERRED)"]
-
-  begin -> START_JOB
-  START_JOB -> operation
-  operation -> operation
-  operation -> END_JOB
-  END_JOB -> START_JOB
-  END_JOB -> EOF
-  EOF -> data
-  data -> data
-  data -> end
-
-}
-
-%}' }}
+  begin --> START_JOB
+  START_JOB --> operation
+  operation --> operation
+  operation --> END_JOB
+  END_JOB --> START_JOB
+  END_JOB --> EOF
+  EOF --> data
+  data --> data
+  data --> end_
+```
 
 # Alignment
 All operands have to be naturally aligned, i.e. 16-bit numbers may only start on 16-bit boundaries and
@@ -80,26 +68,16 @@ although backward dependency should work. Page boundary is hinted by the `.eop` 
 TODO: Describe START_JOB / END_JOB etc, state diagram?
 Control Code for uC 0 in Column 0
 
-{{ '{% dot
-digraph control_code {
-    fontname="Courier New";
-    rankdir=TB;
-    subgraph cluster_0 {
-        rankdir=TB;
-        node [shape="record" fontname="Courier New"];
-        label="Page 0";
-        labelloc="t";
-        fontname="Courier New";
-
-        structcertn [label="{Job-n|Opcode 0|Opcode 1|...|Opcode n}"];
-        structcert2 [label="{|||...|}"];
-        structcert1 [label="{Job-1|Opcode 0|Opcode 1|...|Opcode n}"];
-        structcert0 [label="{Job-0|Opcode 0|Opcode 1|...|Opcode n}"];
-    }
-	label="...\nPage n";
-	labelloc="b";
-}
-%}' }}
+```mermaid
+flowchart TB
+  subgraph pages["Page 0 ... Page n"]
+    direction TB
+    structcert0["Job-0<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+    structcert1["Job-1<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+    structcert2["..."]
+    structcertn["Job-n<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
+  end
+```
 
 
 # Tile and actor IDs
@@ -120,18 +98,12 @@ Control-code asm files are assembled into standard 32-bit ELF binary files. The 
 A section's column number and page number tells CERT which column's sDM the section should be loaded on. The page number
 is used for cooperative paging using a ping-pong scheme.
 
-{{ '{% dot
-digraph cert_stack {
-    fontname="Courier New"
-	rankdir=TB;
-	node [shape="record" fontname="Courier New"];
-	structcert0 [ label = "{ELF Header|.ctrltext.0.0|.ctrldata.0.0|.ctrltext.0.1|.ctrldata.0.1|.ctrltext.0.2|.ctrldata.0.2|.ctrltext.1.0|.ctrldata.1.0|.shstrtab|.dynsym}"; ];
-    label="Column 0 with three pages\n and column 1 with one page";
-	labelloc="b";
-
-}
-
-%}' }}
+```mermaid
+flowchart TB
+  subgraph elf_layout["Column 0 with three pages and column 1 with one page"]
+    structcert0["ELF Header<br/>.ctrltext.0.0<br/>.ctrldata.0.0<br/>.ctrltext.0.1<br/>.ctrldata.0.1<br/>.ctrltext.0.2<br/>.ctrldata.0.2<br/>.ctrltext.1.0<br/>.ctrldata.1.0<br/>.shstrtab<br/>.dynsym"]
+  end
+```
 
 
 # Data Types

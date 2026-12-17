@@ -25,6 +25,15 @@ Source code: [github.com/Xilinx/aiebu](https://github.com/Xilinx/aiebu)
   (`.dynsym`/`.dynstr`/`.dynamic`/`.reldyn`), XRT NOTE metadata sections,
   AIE coredump ELF, and section compression.
 
+### ISA Specification
+
+- [AIE2PS/AIE4 ctrlcode ISA Specification](./aie2ps/isa-spec.md)
+
+  Defines the AIE2PS/AIE4 assembly code syntax: the *ctrlcode* instruction
+  set interpreted by the CERT job-runner, control-code sequence structure
+  (jobs, cooperative multi-tasking, working registers `r0`–`r7`), and the
+  complete set of opcodes with their operands and encodings.
+
 ### Getting Started
 
 - [README](https://github.com/Xilinx/aiebu/blob/main/README.rst)
@@ -43,9 +52,10 @@ Source code: [github.com/Xilinx/aiebu](https://github.com/Xilinx/aiebu)
 | Component | Description |
 |---|---|
 | `libaiebu` | Static library with public C/C++ APIs (`aiebu.h`, `aiebu_assembler.h`, `aiebu_error.h`) for assembling ctrlcode into ELF |
-| `aiebu-asm` | Command-line assembler producing ELF from control code, control packets, and patching JSON |
-| ISA specification | AIE2PS/AIE4 ctrlcode ISA specs and generated stubs under `specification/` |
-| Disassembler / analyzer / dtrace | Tools for inspecting and debugging generated ctrlcode ELF files |
+| `aiebu-asm` | Command-line assembler producing ELF file from control code souce code, control packets, and JSON file having patching and configuration information |
+| `aiebu-dump` | Command-line tool to display information in an ELF file |
+| ISA specification | [AIE2PS/AIE4 ctrlcode ISA spec](./aie2ps/isa-spec.md) and generated stubs under `specification/` |
+| Analyzer / dtrace | Tools for inspecting and debugging generated ctrlcode ELF files |
 
 ### ELF Quick Reference
 
