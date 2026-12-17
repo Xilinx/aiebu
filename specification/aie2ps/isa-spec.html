@@ -157,23 +157,25 @@
           <h1 id="introduction">Introduction</h1>
 <p>This document outlines the specification of the <em>ctrlcode</em> ISA which serves as the instruction set
 interpreted by the <em>CERT</em> <em>VM</em> also referred to as <em>job-runner</em> in this document. The <em>job-runner</em>
-is hosted on top of a Baremetal OS which runs on top of Microblaze uController.
+runs on Microblaze uController.
 The whole stack is called CERT.</p>
-<pre><code class="language-mermaid">flowchart TB
-  subgraph app_ctx[&quot;Application Context&quot;]
-    subgraph cert_array[&quot;CERT Array&quot;]
-      structcert0[&quot;Job-Runner&lt;br/&gt;Baremetal OS&lt;br/&gt;uController&quot;]
-      structcert1[&quot;Job-Runner&lt;br/&gt;Baremetal OS&lt;br/&gt;uController&quot;]
-      structcert2[&quot;...&quot;]
-      structcertn[&quot;Job-Runner&lt;br/&gt;Baremetal OS&lt;br/&gt;uController&quot;]
-      CtrlCode
-      structcert0 --&gt; CtrlCode
-      structcert1 --&gt; CtrlCode
-      structcert2 --&gt; CtrlCode
-      structcertn --&gt; CtrlCode
-    end
-  end
+<pre><code class="language-mermaid">block-beta
+  columns 4
+  cert_array[&quot;CERT Array&quot;]:4
+  structcert0[&quot;Job-Runner&lt;br/&gt;uController0&quot;]
+  structcert1[&quot;Job-Runner&lt;br/&gt;uController1&quot;]
+  structcert2[&quot;...&quot;]
+  structcertn[&quot;Job-Runner&lt;br/&gt;uControllern&quot;]
+  space:4
+  space Ctrlcode:2 space
+  structcert0 --&gt; Ctrlcode
+  structcert1 --&gt; Ctrlcode
+  structcert2 --&gt; Ctrlcode
+  structcertn --&gt; Ctrlcode
+  classDef hdr fill:#e7f1ff,stroke:#084298
+  class cert_array hdr
 </code></pre>
+<p><em>Figure 1: The CERT stack — an array of job-runners interpreting ctrlcode within an application context</em></p>
 <h1 id="control-code-sequence">Control-Code Sequence</h1>
 <p>The control-code is a sequence of opcodes along with operands, organized as <em>jobs</em> which run in a
 pseudo-parallel fashion using cooperative multi-tasking.</p>
@@ -184,22 +186,29 @@ configuration data which is to be transferred via the uC-DMA.</p>
   begin(( ))
   end_(( ))
 
-  START_JOB(&quot;START_JOB&lt;br/&gt;(_DEFERRED)&quot;)
-  operation(operation)
+  START_JOB(START_JOB)
+  START_COND_JOB_PREEMPT(START_COND_JOB_PREEMPT)
+  START_JOB_DEFERRED(START_JOB_DEFERRED)
+  operations(operations)
   END_JOB(END_JOB)
   EOF(EOF)
   data(data)
 
   begin --&gt; START_JOB
-  START_JOB --&gt; operation
-  operation --&gt; operation
-  operation --&gt; END_JOB
+  START_JOB --&gt; operations
+  START_COND_JOB_PREEMPT --&gt; operations
+  START_JOB_DEFERRED --&gt; operations
+  operations --&gt; operations
+  operations --&gt; END_JOB
   END_JOB --&gt; START_JOB
+  END_JOB --&gt; START_COND_JOB_PREEMPT
+  END_JOB --&gt; START_JOB_DEFERRED
   END_JOB --&gt; EOF
   EOF --&gt; data
   data --&gt; data
   data --&gt; end_
 </code></pre>
+<p><em>Figure 2: Control-code sequence — jobs followed by optional user-defined custom data</em></p>
 <h1 id="alignment">Alignment</h1>
 <p>All operands have to be naturally aligned, i.e. 16-bit numbers may only start on 16-bit boundaries and
 32-bit numbers may only start on 32-bit boundaries. The size of an operation, i.e. the opcode followed by all operands,
@@ -211,8 +220,7 @@ should be a multiple of 32 bits. To achieve the required alignment, padding oper
 by the uC-DMA in a ping-pong fashion. A page cannot have a barrier or lock dependency on a following page,
 although backward dependency should work. Page boundary is hinted by the <code>.eop</code> <a href="#directives">directive</a>.</p>
 <h1 id="control-code-structure">Control-Code Structure</h1>
-<p>TODO: Describe START_JOB / END_JOB etc, state diagram?
-Control Code for uC 0 in Column 0</p>
+<p>TODO: Describe START_JOB / END_JOB etc, state diagram?</p>
 <pre><code class="language-mermaid">flowchart TB
   subgraph pages[&quot;Page 0 ... Page n&quot;]
     direction TB
@@ -222,6 +230,7 @@ Control Code for uC 0 in Column 0</p>
     structcertn[&quot;Job-n&lt;br/&gt;Opcode 0&lt;br/&gt;Opcode 1&lt;br/&gt;...&lt;br/&gt;Opcode n&quot;]
   end
 </code></pre>
+<p><em>Figure 3: Control code for uC 0 in Column 0 — jobs organized in pages</em></p>
 <h1 id="tile-and-actor-ids">Tile and actor IDs</h1>
 <h2 id="tile">Tile</h2>
 <ul>
@@ -242,11 +251,25 @@ Control Code for uC 0 in Column 0</p>
 <p>Control-code asm files are assembled into standard 32-bit ELF binary files. The file is organized into <a href="#directives">sections</a>.
 A section's column number and page number tells CERT which column's sDM the section should be loaded on. The page number
 is used for cooperative paging using a ping-pong scheme.</p>
-<pre><code class="language-mermaid">flowchart TB
-  subgraph elf_layout[&quot;Column 0 with three pages and column 1 with one page&quot;]
-    structcert0[&quot;ELF Header&lt;br/&gt;.ctrltext.0.0&lt;br/&gt;.ctrldata.0.0&lt;br/&gt;.ctrltext.0.1&lt;br/&gt;.ctrldata.0.1&lt;br/&gt;.ctrltext.0.2&lt;br/&gt;.ctrldata.0.2&lt;br/&gt;.ctrltext.1.0&lt;br/&gt;.ctrldata.1.0&lt;br/&gt;.shstrtab&lt;br/&gt;.dynsym&quot;]
-  end
+<pre><code class="language-mermaid">block-beta
+  columns 1
+  elf_header[&quot;ELF Header&quot;]
+  ctrltext00[&quot;.ctrltext.0.0&quot;]
+  ctrldata00[&quot;.ctrldata.0.0&quot;]
+  ctrltext01[&quot;.ctrltext.0.1&quot;]
+  ctrldata01[&quot;.ctrldata.0.1&quot;]
+  ctrltext02[&quot;.ctrltext.0.2&quot;]
+  ctrldata02[&quot;.ctrldata.0.2&quot;]
+  ctrltext10[&quot;.ctrltext.1.0&quot;]
+  ctrldata10[&quot;.ctrldata.1.0&quot;]
+  shstrtab[&quot;.shstrtab&quot;]
+  dynsym[&quot;.dynsym&quot;]
+  classDef col0 fill:#cfe2ff,stroke:#084298
+  classDef col1 fill:#d1e7dd,stroke:#0f5132
+  class ctrltext00,ctrltext01,ctrltext02,ctrldata00,ctrldata01,ctrldata02 col0
+  class ctrltext10,ctrldata10 col1
 </code></pre>
+<p><em>Figure 4: ELF section layout — column 0 with three pages and column 1 with one page</em></p>
 <h1 id="data-types">Data Types</h1>
 <h2 id="opcode">opcode</h2>
 <p>8-bit unsigned integer containing a unique identifier for the operation.</p>
