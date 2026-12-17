@@ -1,25 +1,27 @@
 # Introduction
 This document outlines the specification of the _ctrlcode_ ISA which serves as the instruction set
 interpreted by the *CERT* _VM_ also referred to as _job-runner_ in this document. The _job-runner_
-is hosted on top of a Baremetal OS which runs on top of Microblaze uController.
+runs on Microblaze uController.
 The whole stack is called CERT.
 
 ```mermaid
-flowchart TB
-  subgraph app_ctx["Application Context"]
-    subgraph cert_array["CERT Array"]
-      structcert0["Job-Runner<br/>Baremetal OS<br/>uController"]
-      structcert1["Job-Runner<br/>Baremetal OS<br/>uController"]
-      structcert2["..."]
-      structcertn["Job-Runner<br/>Baremetal OS<br/>uController"]
-      CtrlCode
-      structcert0 --> CtrlCode
-      structcert1 --> CtrlCode
-      structcert2 --> CtrlCode
-      structcertn --> CtrlCode
-    end
-  end
+block-beta
+  columns 4
+  cert_array["CERT Array"]:4
+  structcert0["Job-Runner<br/>uController0"]
+  structcert1["Job-Runner<br/>uController1"]
+  structcert2["..."]
+  structcertn["Job-Runner<br/>uControllern"]
+  space:4
+  space Ctrlcode:2 space
+  structcert0 --> Ctrlcode
+  structcert1 --> Ctrlcode
+  structcert2 --> Ctrlcode
+  structcertn --> Ctrlcode
+  classDef hdr fill:#e7f1ff,stroke:#084298
+  class cert_array hdr
 ```
+*Figure 1: The CERT stack — an array of job-runners interpreting ctrlcode within an application context*
 
 # Control-Code Sequence
 The control-code is a sequence of opcodes along with operands, organized as _jobs_ which run in a
@@ -34,22 +36,29 @@ flowchart LR
   begin(( ))
   end_(( ))
 
-  START_JOB("START_JOB<br/>(_DEFERRED)")
-  operation(operation)
+  START_JOB(START_JOB)
+  START_COND_JOB_PREEMPT(START_COND_JOB_PREEMPT)
+  START_JOB_DEFERRED(START_JOB_DEFERRED)
+  operations(operations)
   END_JOB(END_JOB)
   EOF(EOF)
   data(data)
 
   begin --> START_JOB
-  START_JOB --> operation
-  operation --> operation
-  operation --> END_JOB
+  START_JOB --> operations
+  START_COND_JOB_PREEMPT --> operations
+  START_JOB_DEFERRED --> operations
+  operations --> operations
+  operations --> END_JOB
   END_JOB --> START_JOB
+  END_JOB --> START_COND_JOB_PREEMPT
+  END_JOB --> START_JOB_DEFERRED
   END_JOB --> EOF
   EOF --> data
   data --> data
   data --> end_
 ```
+*Figure 2: Control-code sequence — jobs followed by optional user-defined custom data*
 
 # Alignment
 All operands have to be naturally aligned, i.e. 16-bit numbers may only start on 16-bit boundaries and
@@ -66,7 +75,6 @@ although backward dependency should work. Page boundary is hinted by the `.eop` 
 
 # Control-Code Structure
 TODO: Describe START_JOB / END_JOB etc, state diagram?
-Control Code for uC 0 in Column 0
 
 ```mermaid
 flowchart TB
@@ -78,6 +86,7 @@ flowchart TB
     structcertn["Job-n<br/>Opcode 0<br/>Opcode 1<br/>...<br/>Opcode n"]
   end
 ```
+*Figure 3: Control code for uC 0 in Column 0 — jobs organized in pages*
 
 
 # Tile and actor IDs
@@ -99,11 +108,25 @@ A section's column number and page number tells CERT which column's sDM the sect
 is used for cooperative paging using a ping-pong scheme.
 
 ```mermaid
-flowchart TB
-  subgraph elf_layout["Column 0 with three pages and column 1 with one page"]
-    structcert0["ELF Header<br/>.ctrltext.0.0<br/>.ctrldata.0.0<br/>.ctrltext.0.1<br/>.ctrldata.0.1<br/>.ctrltext.0.2<br/>.ctrldata.0.2<br/>.ctrltext.1.0<br/>.ctrldata.1.0<br/>.shstrtab<br/>.dynsym"]
-  end
+block-beta
+  columns 1
+  elf_header["ELF Header"]
+  ctrltext00[".ctrltext.0.0"]
+  ctrldata00[".ctrldata.0.0"]
+  ctrltext01[".ctrltext.0.1"]
+  ctrldata01[".ctrldata.0.1"]
+  ctrltext02[".ctrltext.0.2"]
+  ctrldata02[".ctrldata.0.2"]
+  ctrltext10[".ctrltext.1.0"]
+  ctrldata10[".ctrldata.1.0"]
+  shstrtab[".shstrtab"]
+  dynsym[".dynsym"]
+  classDef col0 fill:#cfe2ff,stroke:#084298
+  classDef col1 fill:#d1e7dd,stroke:#0f5132
+  class ctrltext00,ctrltext01,ctrltext02,ctrldata00,ctrldata01,ctrldata02 col0
+  class ctrltext10,ctrldata10 col1
 ```
+*Figure 4: ELF section layout — column 0 with three pages and column 1 with one page*
 
 
 # Data Types
