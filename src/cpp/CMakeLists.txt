@@ -25,6 +25,8 @@ add_library(aiebu_library_objects OBJECT
   elf/elfwriter.cpp
   elf/coredump_elfwriter.cpp
   elf/elf_reader.cpp
+  elf/patch_table.cpp
+  elf/patch_context.cpp
   preprocessor/aie2/aie2_blob_preprocessor_input.cpp
   preprocessor/aie2/aie2_asm_preprocessor_input.cpp
   preprocessor/asm/asm_parser.cpp
@@ -84,6 +86,11 @@ target_compile_definitions(aiebu_library_objects
   PRIVATE
   -DAIEBU_EXPORTS
   )
+
+# The relocation table behind aiebu::patch_context is only built when asked for.
+if (AIEBU_PATCH_CONTEXT)
+  target_compile_definitions(aiebu_library_objects PRIVATE AIEBU_PATCH_CONTEXT)
+endif()
 
 if (AIEBU_NATIVE_BUILD)
   target_compile_definitions(aiebu_library_objects

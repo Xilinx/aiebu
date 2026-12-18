@@ -24,12 +24,14 @@
 
 #include "aiebu/elf.h"
 #include "aiebu/aiebu_decompress.h"
+#include "aiebu/patch_context.h"
 
 #include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -277,6 +279,7 @@ test_ctrlcode_id(const aiebu::elf& e)
                "get_ctrlcode_id() throws for unknown kernel");
 }
 
+#ifndef AIEBU_PATCH_CONTEXT
 static void
 test_patch_points(const aiebu::elf& e)
 {
@@ -314,6 +317,46 @@ test_clear_patch_points(const std::string& path)
 
   e.clear_patch_points();
   check(e.get_patch_points().empty(), "get_patch_points() empty after clear_patch_points()");
+}
+#endif
+
+// AIEBU_PATCH_CONTEXT chooses which of the two ways of patching is built.  Check
+// the one this build has, and that the other fails loudly.
+static void
+test_patching_mode(const std::string& path)
+{
+  std::cout << "\n-- patching mode --\n";
+  aiebu::elf e(path);
+
+#ifdef AIEBU_PATCH_CONTEXT
+  bool unavailable = false;
+  try {
+    e.get_patch_points();
+  }
+  catch (const std::logic_error&) {
+    unavailable = true;
+  }
+  check(unavailable, "get_patch_points() throws when AIEBU is built with AIEBU_PATCH_CONTEXT");
+  CHECK_NOTHROW(e.clear_patch_points(), "clear_patch_points() does nothing"); // NOLINT(cppcoreguidelines-avoid-do-while)
+
+  size_t groups = 0;
+  for (const auto& entry : e.get_group_to_sections_map()) {
+    aiebu::patch_context ctx{e, entry.first};
+    (void)ctx;
+    ++groups;
+  }
+  check(groups > 0, "a patch_context can be created for every group");
+#else
+  bool unavailable = false;
+  try {
+    aiebu::patch_context ctx{e, 0};
+    (void)ctx;
+  }
+  catch (const std::logic_error&) {
+    unavailable = true;
+  }
+  check(unavailable, "patch_context throws when AIEBU is built without AIEBU_PATCH_CONTEXT");
+#endif
 }
 
 static void
@@ -499,6 +542,7 @@ test_has_pdi_value(const aiebu::elf& e, const std::string& expected)
   check(actual == want, "has_pdi() == " + expected);
 }
 
+#ifndef AIEBU_PATCH_CONTEXT
 // F2 correctness guard: get_pdi_symbols(id) is the O(1) accessor that replaced
 // the old per-construction scan of get_patch_points().  Cross-check that the
 // fast accessor yields exactly the same set as an independent derivation, so
@@ -548,6 +592,7 @@ test_pdi_symbols_crosscheck(const aiebu::elf& e)
           "get_pdi_symbols(" + std::to_string(gid) + ") empty when no PDI patch points");
   }
 }
+#endif
 
 static void
 test_pdi_and_ctrlpkt_pm(const aiebu::elf& e)
@@ -760,10 +805,15 @@ run(int argc, char** argv)
   test_section_name(e);
   test_group_maps(e);
   test_ctrlcode_id(e);
+#ifndef AIEBU_PATCH_CONTEXT
   test_patch_points(e);
   test_pdi_symbols_crosscheck(e);
+#endif
   test_has_pdi_value(e, expected_has_pdi);
+#ifndef AIEBU_PATCH_CONTEXT
   test_clear_patch_points(path);
+#endif
+  test_patching_mode(path);
   test_pdi_and_ctrlpkt_pm(e);
   test_buffer_accessors(e);
 

@@ -26,6 +26,9 @@ namespace ELFIO { class elfio; }
 namespace aiebu {
 
 class elf_reader;
+class patch_context;
+
+namespace detail { class patch_table; }
 
 ////////////////////////////////////////////////////////////////
 // aiebu::elf - read-side representation of an AIE ELF binary
@@ -57,10 +60,10 @@ public:
   };
 
   ////////////////////////////////////////////////////////////////
-  // Patch-point types
+  // Relocation types
   //
-  // Transitional: used by xrt::elf_impl while patching still
-  // lives in XRT.  Will be removed when patching moves to AIEBU.
+  // Permanent: aiebu::patch_context and its relocation table use these.
+  // (patch_point, below, is the transitional one.)
   ////////////////////////////////////////////////////////////////
 
   // Identifies which ELF section a relocation targets.
@@ -94,7 +97,7 @@ public:
   };
 
   // One relocation entry expressed in AIEBU-owned types.
-  // Transitional — will be removed when patching moves to AIEBU.
+  // TRANSITIONAL: see "Transitional API" below for what is removed with it.
   struct patch_point {
     std::string  arg_name;
     patch_schema schema;
@@ -314,23 +317,63 @@ public:
   void   copy_dump_buf(uint32_t ctrl_code_id, aiebu::detail::span<std::byte> dest) const;
 
   ////////////////////////////////////////////////////////////////
-  // Patch-point access (transitional — see Phase 2 of spec)
+  // Transitional API: for XRT versions that still patch for themselves
+  //
+  // XRT before its move to aiebu::patch_context read the patch points below to
+  // build its own patching tables.  Newer XRT patches through patch_context and
+  // never calls these.  They exist only to keep older XRT working against this
+  // AIEBU, and which of the two ways of patching AIEBU supports is chosen when it
+  // is built, by AIEBU_PATCH_CONTEXT (CMakeLists.txt):
+  //
+  //   off:  the patch points are built and these functions work.  patch_context
+  //         is unavailable.  This is how AIEBU behaved before patch_context.
+  //   on:   the relocation table behind patch_context is built, and the patch
+  //         points are not.  get_patch_points() throws std::logic_error and
+  //         clear_patch_points() does nothing.
+  //
+  // Remove all of the following together once no supported XRT calls them
+  // (Step 2.1d of docs/design/elf-aiebu-migration.md in the XRT repository):
+  //
+  //   - elf::patch_point                      (this header)
+  //   - elf::get_patch_points()               (below)
+  //   - elf::clear_patch_points()             (below)
+  //   - elf_reader::m_patch_points, make_key() and add_to_patch_points(), and
+  //     the two add_to_patch_points() calls in init_patchers()   (elf_reader.cpp)
+  //   - the AIEBU_PATCH_CONTEXT CMake option and its #ifdefs (CMakeLists.txt,
+  //     src/cpp/CMakeLists.txt, and elf_reader.cpp); the table is then always
+  //     built
+  //   - tests guarded by #ifndef AIEBU_PATCH_CONTEXT in elf_reader_test.cpp:
+  //     test_patch_points(), test_clear_patch_points() and
+  //     test_pdi_symbols_crosscheck(), which compares get_pdi_symbols() with the
+  //     PDI patch points and needs rewriting, not just removing
+  //
+  // Not transitional, and kept: elf::buf_type, elf::patch_schema, patch_context
+  // and its relocation table (m_patch_table).
   ////////////////////////////////////////////////////////////////
 
   // Returns all patch points grouped by ctrl-code-id.
   // The key string encodes arg_name + buf_type (see elf_patcher::generate_key_string).
   // Returned by const reference — no copy; valid until clear_patch_points() is called.
-  // Transitional: will be removed when patching moves to AIEBU.
+  // Throws std::logic_error if AIEBU was built with AIEBU_PATCH_CONTEXT.
   const std::map<uint32_t, std::map<std::string, std::vector<patch_point>>>&
   get_patch_points() const;
 
-  // Release the patch-point map after the single XRT consumer (create_arg2patcher)
-  // has translated it into m_arg2patcher.  Calling get_patch_points() after this
-  // returns an empty map.
+  // Release the patch-point map.  Older XRT calls this once it has copied the
+  // patch points into its own tables.  Calling get_patch_points() after this
+  // returns an empty map.  Does nothing if AIEBU was built with
+  // AIEBU_PATCH_CONTEXT, which does not build the map.
   void
   clear_patch_points();
 
 private:
+  friend class patch_context;
+
+  // Permanent relocation table backing patch_context; built while parsing when
+  // AIEBU is configured with AIEBU_PATCH_CONTEXT (instead of the patch points).
+  // Throws std::logic_error if it was not.
+  const detail::patch_table&
+  patch_table() const;
+
   std::unique_ptr<elf_reader> m_reader;
 };
 

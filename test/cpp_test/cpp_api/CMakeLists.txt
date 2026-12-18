@@ -231,10 +231,24 @@ add_test(NAME "aie_coredump_elf_generation"
 # Assembler-produced ELFs (from aie2ps_cpp / aie4 tests above)
 # cover aie2ps and aie4 with group-format ELFs.
 ################################################################
+set(PATCH_CONTEXT_TESTNAME "patch_context_cpp")
+add_executable(${PATCH_CONTEXT_TESTNAME} patch_context_test.cpp)
+target_link_libraries(${PATCH_CONTEXT_TESTNAME} PRIVATE aiebu_static)
+target_include_directories(${PATCH_CONTEXT_TESTNAME} PRIVATE
+  ${AIEBU_SOURCE_DIR}/src/cpp
+  ${AIEBU_SOURCE_DIR}/src/cpp/include)
+if (NOT WIN32)
+  target_link_libraries(${PATCH_CONTEXT_TESTNAME} PRIVATE pthread)
+endif()
+add_test(NAME "patch_context" COMMAND ${PATCH_CONTEXT_TESTNAME})
+
 set(ELF_READER_TESTNAME "elf_reader_cpp")
 add_executable(${ELF_READER_TESTNAME} elf_reader_test.cpp)
 target_link_libraries(${ELF_READER_TESTNAME} PRIVATE aiebu_static)
 target_include_directories(${ELF_READER_TESTNAME} PRIVATE ${AIEBU_SOURCE_DIR}/src/cpp/include)
+if (AIEBU_PATCH_CONTEXT)
+  target_compile_definitions(${ELF_READER_TESTNAME} PRIVATE AIEBU_PATCH_CONTEXT)
+endif()
 if (NOT WIN32)
   target_link_libraries(${ELF_READER_TESTNAME} PRIVATE pthread)
 endif()

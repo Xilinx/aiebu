@@ -61,6 +61,27 @@ endif()
 # decompression — the asm fast-path only matters for streaming/throughput workloads.
 target_compile_definitions(aiebu_zstd PRIVATE ZSTD_DISABLE_ASM)
 
+# Choose how a parsed ELF's relocations are made available for patching.  Exactly
+# one of two ways is built, so a program never pays for both:
+#   ON:  the relocation table behind aiebu::patch_context.  The older patch-point
+#        API (get_patch_points()) is unavailable.
+#   OFF: the older patch-point API, as before patch_context existed.  Creating a
+#        patch_context throws.
+# It is ON by default only when AIEBU is the top-level project.  A project that
+# embeds AIEBU gets OFF, which leaves an older XRT that still patches for itself
+# working unchanged and at no extra cost, and turns it ON with
+# set(AIEBU_PATCH_CONTEXT ON) before adding the subdirectory.  Transitional:
+# removed, with the table always built, when the patch-point API is removed (see
+# elf.h).
+if (CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(AIEBU_PATCH_CONTEXT_DEFAULT ON)
+else()
+  set(AIEBU_PATCH_CONTEXT_DEFAULT OFF)
+endif()
+option(AIEBU_PATCH_CONTEXT "Build the relocation table behind aiebu::patch_context instead of the older patch points"
+  ${AIEBU_PATCH_CONTEXT_DEFAULT})
+message("-- AIEBU_PATCH_CONTEXT: ${AIEBU_PATCH_CONTEXT}")
+
 message("-- AIEBU_NATIVE_BUILD: ${AIEBU_NATIVE_BUILD}")
 add_subdirectory(src/cpp)
 
