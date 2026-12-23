@@ -19,26 +19,16 @@ if __name__ == '__main__':
   print(f"write 0xabcdabcd to handshake offset 0x20")
   val = 2882382797
   print(f"read handshake offset 0x20: {hex(val)}")
-  ts1 = 2882382797
-  operation = "UC_DMA_WRITE_DES_SYNC	 @UCBD_label_0"
-  print("opcode: {}".format(operation))
-  print("ucdma write ts: {:d}".format(ts1))
-  ts1 = 2882382797
-  operation = "UC_DMA_WRITE_DES_SYNC	 @UCBD_label_1"
-  print("opcode: {}".format(operation))
-  print("ucdma write ts: {:d}".format(ts1))
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
-  ts2 = 2882382797
-  print(f"mask write ts: {ts2:d}")
+  ts_start_job = 2882382797
+  axi_mm_offset = 2882382797
+  print(f"start job ts: {ts_start_job:d} axi_mm_offset: 0x{axi_mm_offset:x}")
+  cnt = 2954879183
+  operation = "LOAD_PDI 0, @pdi"
+  print("opcode: {} count: {}".format(operation, cnt))
+  ts_end_job = 12379739850550389709
+  print("end job ts: {ts_end_job:d}")
+  v = 2882382797
+  print(f"read from memtile 1_1 offset 0: {hex(v)}")
   print(f"write 0xabcdabcd to memtile 0_1 offset 0")
   print(f"mask write 0x12345678 to memtile 0_1 offset 0, mask value 0x0000FFFF")
   ts3 = 12379739850550389709
@@ -82,16 +72,26 @@ if __name__ == '__main__':
   print("opcode: {operation} timestamp: {ts3:d}")
   v = 2882382797
   print(f"read from memtile 0_1 offset 0: {hex(v)}")
-  ts_start_job = 2882382797
-  axi_mm_offset = 2882382797
-  print(f"start job ts: {ts_start_job:d} axi_mm_offset: 0x{axi_mm_offset:x}")
-  cnt = 2954879183
-  operation = "LOAD_PDI 0, @pdi"
-  print("opcode: {} count: {}".format(operation, cnt))
-  ts_end_job = 12379739850550389709
-  print("end job ts: {ts_end_job:d}")
-  v = 2882382797
-  print(f"read from memtile 1_1 offset 0: {hex(v)}")
+  ts1 = 2882382797
+  operation = "UC_DMA_WRITE_DES_SYNC	 @UCBD_label_0"
+  print("opcode: {}".format(operation))
+  print("ucdma write ts: {:d}".format(ts1))
+  ts1 = 2882382797
+  operation = "UC_DMA_WRITE_DES_SYNC	 @UCBD_label_1"
+  print("opcode: {}".format(operation))
+  print("ucdma write ts: {:d}".format(ts1))
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
+  ts2 = 2882382797
+  print(f"mask write ts: {ts2:d}")
   cnt = 2954879183
   ts4 = [12379739850550389709, 12379739850550389709, 12379739850550389709, 12379739850550389709, 12379739850550389709]
   probename = "tracepoint:uc0:id4"

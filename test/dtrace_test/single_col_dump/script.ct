@@ -34,17 +34,24 @@ def factorial(n):
     val = read_handshake(32)
     print(f"read handshake offset 0x20: {hex(val)}")
 }
-jprobe:aie_asm_elfs.asm:uc0:line5,7
+jprobe:default:uc0:line2
 {
-    sleep(1000)
-    ts1 = timestamp32()
-    print("opcode: {}".format(operation))
-    print("ucdma write ts: {:d}".format(ts1))
+    ts_start_job = timestamp32()
+    axi_mm_offset = read_reg(0xc0020)
+    print(f"start job ts: {ts_start_job:d} axi_mm_offset: 0x{axi_mm_offset:x}")
 }
-jprobe:aie_asm_init.asm:uc0:line6-11 
+jprobe:default:uc0:line3
 {
-    ts2 = timestamp32()
-    print(f"mask write ts: {ts2:d}")
+    cnt = count()
+    print("opcode: {} count: {}".format(operation, cnt))
+}
+jprobe:default:uc0:line4
+{
+    ts_end_job = timestamp()
+    print("end job ts: {ts_end_job:d}")
+
+    v = read_reg(0x2100000)
+    print(f"read from memtile 1_1 offset 0: {hex(v)}")
 }
 jprobe:aie_runtime_control.asm:uc0:line4
 {
@@ -66,24 +73,17 @@ jprobe:aie_runtime_control.asm:uc0:line18
     v = read_reg(0x100000)
     print(f"read from memtile 0_1 offset 0: {hex(v)}")
 }
-jprobe:default:uc0:line2
+jprobe:aie_asm_elfs.asm:uc0:line5,7
 {
-    ts_start_job = timestamp32()
-    axi_mm_offset = read_reg(0xc0020)
-    print(f"start job ts: {ts_start_job:d} axi_mm_offset: 0x{axi_mm_offset:x}")
+    sleep(1000)
+    ts1 = timestamp32()
+    print("opcode: {}".format(operation))
+    print("ucdma write ts: {:d}".format(ts1))
 }
-jprobe:default:uc0:line3
+jprobe:aie_asm_init.asm:uc0:line6-11 
 {
-    cnt = count()
-    print("opcode: {} count: {}".format(operation, cnt))
-}
-jprobe:default:uc0:line4
-{
-    ts_end_job = timestamp()
-    print("end job ts: {ts_end_job:d}")
-
-    v = read_reg(0x2100000)
-    print(f"read from memtile 1_1 offset 0: {hex(v)}")
+    ts2 = timestamp32()
+    print(f"mask write ts: {ts2:d}")
 }
 tracepoint:uc0:id4-5
 {
