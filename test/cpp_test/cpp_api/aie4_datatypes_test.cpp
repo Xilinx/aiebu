@@ -198,6 +198,23 @@ static bool run_test(const std::string& testcase_path)
     }
   }
 
+  // --- Test 5: to_aie_datatype() name lookup ---
+  {
+    std::cout << "[TEST 5] to_aie_datatype() is case-insensitive, knows aliases, rejects unknown\n";
+    const bool ok = aiebu::to_aie_datatype("INT8") == aiebu::aie_datatype::int8
+                 && aiebu::to_aie_datatype("bf16") == aiebu::aie_datatype::bf16
+                 && aiebu::to_aie_datatype("Float") == aiebu::aie_datatype::fp32
+                 && aiebu::to_aie_datatype("MX9") == aiebu::aie_datatype::mx9
+                 && !aiebu::to_aie_datatype("INT")
+                 && !aiebu::to_aie_datatype("");
+    if (ok)
+      std::cout << "  PASS\n";
+    else {
+      std::cerr << "  FAIL: to_aie_datatype returned an unexpected result\n";
+      all_ok = false;
+    }
+  }
+
   return all_ok;
 }
 
