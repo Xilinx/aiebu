@@ -21,56 +21,14 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
 
-#include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <set>
 #include <sstream>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace aiebu {
-
-// Return a copy of s with every character uppercased (for case-insensitive lookup).
-inline std::string datatype_str_to_upper(std::string s)
-{
-  std::transform(s.begin(), s.end(), s.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-  return s;
-}
-
-// Map from (uppercased) datatype name string to aie_datatype enum value.
-inline const std::unordered_map<std::string, aie_datatype>& datatype_name_to_enum()
-{
-  // NOLINTNEXTLINE(cert-err58-cpp,bugprone-dynamic-static-initializers)
-  static const std::unordered_map<std::string, aie_datatype> s_map = {
-    {"UNDEFINED", aie_datatype::undefined},
-    {"INT1",      aie_datatype::int1},
-    {"INT2",      aie_datatype::int2},
-    {"INT4",      aie_datatype::int4},
-    {"INT8",      aie_datatype::int8},
-    {"INT16",     aie_datatype::int16},
-    {"INT32",     aie_datatype::int32},
-    {"FP8",       aie_datatype::fp8},
-    {"BF16",      aie_datatype::bf16},
-    {"BFLOAT16",  aie_datatype::bf16},   // common alias
-    {"FP16",      aie_datatype::fp16},
-    {"FLOAT16",   aie_datatype::fp16},   // common alias
-    {"FP32",      aie_datatype::fp32},
-    {"FLOAT",     aie_datatype::fp32},   // common alias
-    {"MXINT8",    aie_datatype::mxint8},
-    {"BFP16",     aie_datatype::bfp16},
-    {"MXFP4",     aie_datatype::mxfp4},
-    {"MXFP6",     aie_datatype::mxfp6},
-    {"MXFP8",     aie_datatype::mxfp8},
-    {"MX4",       aie_datatype::mx4},
-    {"MX6",       aie_datatype::mx6},
-    {"MX9",       aie_datatype::mx9},
-  };
-  return s_map;
-}
 
 // Parse a DataTypes JSON payload (as raw bytes) and return the packed binary
 // descriptor for the .note.xrt.datatypes ELF NOTE section.
@@ -121,17 +79,14 @@ build_datatypes_note_descriptor(const std::vector<uint8_t>& json_bytes)
                 " (expected 1)");
   }
 
-  const auto& dt_map = datatype_name_to_enum();
   std::set<aie_datatype> unique_datatypes;
 
-  // Helper: look up one uppercased datatype string and insert into the dedup set.
   const auto insert_datatype = [&](const std::string& raw_str) {
-    auto dt_str = datatype_str_to_upper(raw_str);
-    auto it = dt_map.find(dt_str);
-    if (it == dt_map.end())
+    const auto dt = to_aie_datatype(raw_str);
+    if (!dt)
       throw error(error::error_code::invalid_input,
                   "DataTypes: unknown datatype \"" + raw_str + "\"");
-    unique_datatypes.insert(it->second);
+    unique_datatypes.insert(*dt);
   };
 
   const auto& models_opt = pt.get_child_optional("models");
