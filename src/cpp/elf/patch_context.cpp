@@ -324,10 +324,24 @@ empty() const
 // patch_context
 ////////////////////////////////////////////////////////////////
 
+// MSVC's whole-program optimizer (/GL + LTCG) misreports an unreachable-code
+// warning (C4702) somewhere in the inlined chain from this constructor through
+// patch_table::group() -- only for some link-time call graphs (e.g. elf_reader
+// tests), not others (e.g. patch_context tests) that compile this same
+// function unchanged.  Rewriting this constructor (delegating vs. direct
+// member-init) only relocates the misattributed warning, confirming it is not
+// a real code path; suppress it rather than chase the optimizer's diagnostic.
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4702)
+#endif
 patch_context::
 patch_context(const elf& e, uint32_t grp_idx, uint64_t ddr_bias)
   : patch_context(e.patch_table().group(grp_idx), ddr_bias)
 {}
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 
 patch_context::
 patch_context(const detail::group_table* group, uint64_t ddr_bias)
